@@ -90,14 +90,6 @@
           <span class="tag scene">{{ item.gender }} · {{ item.scene }}</span>
           <span class="tag years">{{ item.years }}</span>
         </div>
-        <div v-if="effectsOf(item.id).length" class="costume-effects">
-          <router-link v-for="effect in effectsOf(item.id).slice(0, 3)" :key="effect.id" :to="`/portal/prompts/${effect.id}`" class="costume-effect">
-            <img :src="effect.coverImage" :alt="effect.title" />
-            <span v-if="effect.imageCount > 1" class="costume-effect-count">{{ effect.imageCount }}</span>
-          </router-link>
-          <span v-if="effectsOf(item.id).length > 3" class="costume-effect-more">+{{ effectsOf(item.id).length - 3 }}</span>
-          <span v-else class="costume-effect-hint">{{ t('portal.costumeEffectHint') }}</span>
-        </div>
         <div class="costume-form">
           {{ item.form }}
           <el-tooltip v-if="genderNote(item)" :content="t(genderNote(item))" placement="top">
@@ -123,6 +115,14 @@
           <div class="costume-negatives">
             <span v-for="(neg, index) in isEn ? item.negativeEn : item.negativeZh" :key="index" class="negative">{{ neg }}</span>
           </div>
+        </div>
+        <div v-if="effectsOf(item.id).length" class="costume-effects">
+          <router-link v-for="effect in effectsOf(item.id).slice(0, 3)" :key="effect.id" :to="`/portal/prompts/${effect.id}`" class="costume-effect">
+            <img :src="effect.coverImage" :alt="effect.title" />
+            <span v-if="effect.imageCount > 1" class="costume-effect-count">{{ effect.imageCount }}</span>
+          </router-link>
+          <span v-if="effectsOf(item.id).length > 3" class="costume-effect-more">+{{ effectsOf(item.id).length - 3 }}</span>
+          <span v-else class="costume-effect-hint">{{ t('portal.costumeEffectHint') }}</span>
         </div>
         <div class="costume-actions">
           <el-button size="small" @click="copyPrompt(item, 'current')">{{ t('portal.costumeCopy') }}</el-button>
@@ -420,7 +420,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-top: 12px;
 }
 .costume-effect {
   position: relative;
