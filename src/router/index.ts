@@ -85,6 +85,12 @@ const routes = [
         meta: { title: '朝代服饰' },
       },
       {
+        path: 'styles',
+        name: 'PortalStyles',
+        component: () => import('@/views/portal/StyleGallery.vue'),
+        meta: { title: '风格库' },
+      },
+      {
         path: 'prompts/:id',
         name: 'PortalPromptDetail',
         component: () => import('@/views/portal/PromptDetail.vue'),
