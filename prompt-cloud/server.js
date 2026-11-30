@@ -943,6 +943,7 @@ function decorate(prompt) {
     title: prompt.title,
     content: prompt.content,
     negativePrompt: prompt.negativePrompt ?? null,
+    costumeKey: prompt.costumeKey || null,
     categoryId: prompt.categoryId,
     categoryIds,
     categoryNames,
@@ -1279,6 +1280,7 @@ function trimData(data) {
     title: String(data.title || '').trim(),
     content: String(data.content || '').trim(),
     negativePrompt: String(data.negativePrompt || '').trim() || null,
+    costumeKey: data.costumeKey ? String(data.costumeKey).trim() : null,
     categoryId: categoryIds[0],
     categoryIds,
     parentId: data.parentId ? Number(data.parentId) : null,
@@ -1857,6 +1859,27 @@ portal.get('/prompts', (req, res) => {
   else rows.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || b.id - a.id)
   const uid = currentUser(req) ? currentUser(req).id : undefined
   ok(res, paged(rows.map((p) => withSocial(decorate(p), uid)), page, pageSize))
+})
+
+/** 朝代服饰关联效果图：一次返回全部已发布服装提示词的封面与图片数，按 costumeKey 分组供服饰页展示 */
+portal.get('/costume-effects', (req, res) => {
+  const rows = livePrompts()
+    .filter((p) => p.status === 'published' && p.costumeKey && p.type !== 'collection' && p.type !== 'character')
+    .map((p) => ({
+      id: p.id,
+      costumeKey: p.costumeKey,
+      title: p.title,
+      coverImage: decorate(p).coverImage || '',
+      imageCount: imagesOf(p.id).length,
+    }))
+    .filter((row) => row.coverImage)
+    .sort((a, b) => b.id - a.id)
+  const grouped = {}
+  for (const row of rows) {
+    if (!grouped[row.costumeKey]) grouped[row.costumeKey] = []
+    grouped[row.costumeKey].push(row)
+  }
+  ok(res, grouped)
 })
 
 portal.get('/prompts/:id/related', (req, res) => {

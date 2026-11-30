@@ -46,11 +46,22 @@ export interface PortalParentOption {
   title: string
 }
 
+/** 朝代服饰关联效果图摘要（服饰页卡片展示用） */
+export interface CostumeEffectItem {
+  id: number
+  costumeKey: string
+  title: string
+  coverImage: string
+  imageCount: number
+}
+
 export interface PortalPayload {
   title: string
   content: string
   /** 负面（反向/约束）提示词 */
   negativePrompt?: string | null
+  /** 关联朝代服饰条目 id；分类为服装时可选 */
+  costumeKey?: string | null
   categoryId: number
   modelName: string
   /** 关联的原提示词 ID；派生提示词只填写本次追问正文 */
@@ -132,6 +143,11 @@ export const portalApi = {
 
   getRelated(id: number | string) {
     return request.get<PortalPrompt[]>(`/portal/prompts/${id}/related`)
+  },
+
+  /** 朝代服饰关联效果图：一次取全部，按 costumeKey 分组 */
+  getCostumeEffects() {
+    return request.get<Record<string, CostumeEffectItem[]>>('/portal/costume-effects')
   },
 
   /** ==================== 注册 ==================== */

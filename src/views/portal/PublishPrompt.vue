@@ -51,6 +51,19 @@
               </el-form-item>
             </div>
 
+            <el-form-item v-if="publishMode === 'normal' && isCostumeCategory" :label="t('portal.costumeLinkLabel')">
+              <el-cascader
+                v-model="form.costumeKey"
+                :options="costumeCascaderOptions"
+                :props="{ emitPath: false, checkStrictly: false }"
+                clearable
+                filterable
+                :placeholder="t('portal.costumeLinkPlaceholder')"
+                style="width: 100%"
+              />
+              <p class="type-tip">{{ t('portal.costumeLinkTip') }}</p>
+            </el-form-item>
+
             <el-form-item
               :label="
                 publishMode === 'collection'
@@ -155,6 +168,7 @@ import { useUserStore } from '@/stores'
 import { useI18n } from '@/i18n'
 import { getErrorMessage } from '@/utils/error'
 import { deriveModelNames, joinModelNames } from '@/utils/modelNames'
+import { costumeCascaderOptions } from '@/utils/costumeOptions'
 import PlatformImageGroups from './components/PlatformImageGroups.vue'
 import SequenceStepEditor from './components/SequenceStepEditor.vue'
 import CharacterPoseEditor from './components/CharacterPoseEditor.vue'
@@ -167,6 +181,7 @@ interface PublishForm {
   title: string
   content: string
   negativePrompt: string
+  costumeKey: string
   categoryId: number | ''
   parentId: number | null
   modelName: string
@@ -199,6 +214,7 @@ const form = reactive<PublishForm>({
   title: '',
   content: '',
   negativePrompt: '',
+  costumeKey: '',
   categoryId: '',
   parentId: null,
   modelName: '',
@@ -215,6 +231,8 @@ const loading = ref(false)
 const submitting = ref(false)
 const editId = computed(() => Number(route.params.id) || 0)
 const isEdit = computed(() => editId.value > 0)
+/** 分类名为「服装」时显示朝代服饰关联选择器（分类由接口维护，不硬编码 id） */
+const isCostumeCategory = computed(() => categories.value.some((item) => item.id === form.categoryId && item.name === '服装'))
 
 /** 左侧模型 = 右侧效果图平台组的平台名集合（套组取所有步骤的平台组），实时联动 */
 const contentTypeTip = computed(() => {
@@ -349,6 +367,7 @@ const load = async (): Promise<void> => {
       form.title = res.data.title
       form.content = res.data.content
       form.negativePrompt = res.data.negativePrompt || ''
+      form.costumeKey = res.data.costumeKey || ''
       form.categoryId = res.data.categoryId
       form.parentId = res.data.parentId ?? null
       parentTitleToRestore = res.data.parentTitle ?? ''
@@ -562,6 +581,7 @@ const handleSubmit = async (submit: boolean): Promise<void> => {
     title: form.title.trim(),
     content: form.content.trim(),
     negativePrompt: form.negativePrompt.trim() || null,
+    costumeKey: isCostumeCategory.value ? form.costumeKey || null : null,
     categoryId: Number(form.categoryId),
     parentId: form.parentId,
     modelName: form.modelName.trim(),

@@ -42,6 +42,6 @@ export type {
   PromptLibraryImage,
 } from './prompt'
 export { portalApi } from './portal'
-export type { PortalCategory, PortalPrompt, PortalListQuery, PortalPayload, PortalParentOption } from './portal'
+export type { PortalCategory, PortalPrompt, PortalListQuery, PortalPayload, PortalParentOption, CostumeEffectItem } from './portal'
 export { skillApi } from './skill'
 export type { SkillItem, SkillAttachment, SkillPayload, SkillUploadResult } from './skill'

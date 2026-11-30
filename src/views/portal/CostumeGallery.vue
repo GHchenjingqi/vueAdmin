@@ -90,6 +90,14 @@
           <span class="tag scene">{{ item.gender }} · {{ item.scene }}</span>
           <span class="tag years">{{ item.years }}</span>
         </div>
+        <div v-if="effectsOf(item.id).length" class="costume-effects">
+          <router-link v-for="effect in effectsOf(item.id).slice(0, 3)" :key="effect.id" :to="`/portal/prompts/${effect.id}`" class="costume-effect">
+            <img :src="effect.coverImage" :alt="effect.title" />
+            <span v-if="effect.imageCount > 1" class="costume-effect-count">{{ effect.imageCount }}</span>
+          </router-link>
+          <span v-if="effectsOf(item.id).length > 3" class="costume-effect-more">+{{ effectsOf(item.id).length - 3 }}</span>
+          <span v-else class="costume-effect-hint">{{ t('portal.costumeEffectHint') }}</span>
+        </div>
         <div class="costume-form">
           {{ item.form }}
           <el-tooltip v-if="genderNote(item)" :content="t(genderNote(item))" placement="top">
@@ -158,8 +166,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { portalApi, type CostumeEffectItem } from '@/api'
 import { costumeData, type CostumePromptEntry } from '@/data/costumes'
 import { useI18n } from '@/i18n'
 
@@ -178,6 +187,8 @@ const scene = ref('')
 const keyword = ref('')
 const visibleCount = ref(20)
 const methodOpen = ref(false)
+const effects = ref<Record<string, CostumeEffectItem[]>>({})
+const effectsOf = (key: string): CostumeEffectItem[] => effects.value[key] ?? []
 
 const genderOptions = computed(() =>
   era.value ? [...new Set(costumeData.forms.filter((row) => row.era === era.value).map((row) => row.gender))] : costumeData.genders,
@@ -226,6 +237,17 @@ const copyPrompt = async (item: CostumePromptEntry, mode: 'current' | 'zh' | 'en
     ElMessage.error(t('portal.costumeCopyFailed'))
   }
 }
+
+onMounted(() => {
+  portalApi
+    .getCostumeEffects()
+    .then((res) => {
+      effects.value = res.data ?? {}
+    })
+    .catch(() => {
+      // 效果图为增强展示，接口不可用时静默降级为纯提示词卡片
+    })
+})
 </script>
 
 <style scoped>
@@ -392,6 +414,46 @@ const copyPrompt = async (item: CostumePromptEntry, mode: 'current' | 'zh' | 'en
 }
 .tag.years {
   background: var(--page-bg);
+  color: var(--ink-3);
+}
+.costume-effects {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.costume-effect {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 84px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.costume-effect img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.costume-effect-count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.costume-effect-more,
+.costume-effect-hint {
+  font-size: 12px;
   color: var(--ink-3);
 }
 .costume-form {

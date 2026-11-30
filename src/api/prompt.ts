@@ -147,6 +147,8 @@ export interface PromptItem {
   content: string
   /** 负面（反向/约束）提示词 */
   negativePrompt?: string | null
+  /** 关联朝代服饰条目的 id（如 tang-m-f）；仅服装分类使用 */
+  costumeKey?: string | null
   categoryId: number
   categoryIds?: number[]
   categoryName?: string
@@ -212,6 +214,8 @@ export interface PromptPayload {
   content: string
   /** 负面（反向/约束）提示词 */
   negativePrompt?: string | null
+  /** 关联朝代服饰条目的 id（如 tang-m-f）；仅服装分类使用 */
+  costumeKey?: string | null
   categoryId: number
   categoryIds?: number[]
   parentId?: number | null

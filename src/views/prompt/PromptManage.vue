@@ -94,6 +94,19 @@
                 <span v-else class="model-derived-empty">{{ t('portal.modelFromPlatforms') }}</span>
               </div>
             </template>
+            <template #costumeKey="{ modelValue, updateValue }">
+              <el-cascader
+                :model-value="modelValue as string"
+                :options="costumeCascaderOptions"
+                :props="{ emitPath: false, checkStrictly: false }"
+                clearable
+                filterable
+                :placeholder="t('portal.costumeLinkPlaceholder')"
+                style="width: 100%"
+                @update:model-value="updateValue as (v: string) => void"
+              />
+              <p class="prompt-parent-tip">{{ t('portal.costumeLinkTip') }}</p>
+            </template>
             <template #parentId="{ modelValue, updateValue }">
               <el-select
                 :model-value="modelValue as ParentIdValue"
@@ -239,6 +252,7 @@ import type {
 } from '@/api/prompt'
 import { getErrorMessage } from '@/utils/error'
 import { deriveModelNames, joinModelNames } from '@/utils/modelNames'
+import { costumeCascaderOptions } from '@/utils/costumeOptions'
 import ProTable from '@/components/ProTable/index.vue'
 import ProForm from '@/components/ProForm/index.vue'
 import PlatformImageGroups from '@/views/portal/components/PlatformImageGroups.vue'
@@ -310,6 +324,7 @@ interface PromptForm {
   title: string
   content: string
   negativePrompt: string
+  costumeKey: string
   categoryId: number | string
   categoryIds: Array<number | string>
   parentId: number | string | null
@@ -350,6 +365,7 @@ const form = reactive<PromptForm>({
   title: '',
   content: '',
   negativePrompt: '',
+  costumeKey: '',
   categoryId: '',
   categoryIds: [],
   parentId: null,
@@ -398,6 +414,11 @@ watch(
 )
 
 const detailImageUrls = computed(() => (detail.value?.images ?? []).map((image) => image.url))
+
+/** 选中分类含「服装」时显示朝代服饰关联选择器 */
+const isCostumeCategory = computed(() =>
+  form.categoryIds.some((id) => categoryOptions.value.some((cat) => String(cat.id) === String(id) && cat.name === '服装')),
+)
 
 const statCards = computed(() => [
   { label: t('prompt.totalPrompts'), value: stats.value.total },
@@ -448,6 +469,17 @@ const formSchema = computed(() => {
       span: 24,
       props: { rows: 4, autosize: false },
     },
+    ...(isCostumeCategory.value
+      ? [
+          {
+            prop: 'costumeKey',
+            label: t('portal.costumeLinkLabel'),
+            type: 'custom',
+            slot: 'costumeKey',
+            span: 24,
+          },
+        ]
+      : []),
   ]
 })
 
@@ -541,6 +573,7 @@ const resetForm = (): void => {
   form.title = ''
   form.content = ''
   form.negativePrompt = ''
+  form.costumeKey = ''
   form.categoryId = ''
   form.categoryIds = []
   form.parentId = null
@@ -664,6 +697,7 @@ const openDialog = async (row?: Record<string, unknown>): Promise<void> => {
       form.title = loaded.title
       form.content = loaded.content
       form.negativePrompt = loaded.negativePrompt || ''
+      form.costumeKey = loaded.costumeKey || ''
       form.categoryIds = loaded.categoryIds?.length ? loaded.categoryIds : [loaded.categoryId]
       form.categoryId = form.categoryIds[0]
       form.parentId = loaded.parentId ?? null
@@ -827,6 +861,7 @@ const buildPayload = (action: 'publish' | 'draft'): PromptPayload => {
     title: form.title,
     content: form.content,
     negativePrompt: form.negativePrompt.trim() || null,
+    costumeKey: isCostumeCategory.value ? form.costumeKey || null : null,
     categoryId: categoryIds[0] ?? Number(form.categoryId),
     categoryIds,
     parentId: form.parentId === null || form.parentId === '' ? null : Number(form.parentId),

@@ -2,13 +2,13 @@
   "meta": {
     "title": "中国历代服饰 AI 绘画提示词库",
     "version": "1.0",
-    "total": 90,
+    "total": 174,
     "dimensions": [
       "朝代",
       "性别",
-      "礼服/常服/铠甲/闺阁装/侍女装/士绅便服/平民装"
+      "礼服/常服/铠甲/朝服/官服/公服/婚服/吉服/闺阁装/侍女装/士绅便服/平民装"
     ],
-    "note": "每条含中英双语正向词、定向负面词（分中文/英文数组）、核心锚点、形制红线与年代区间。共 14 个时期，基础场景为礼服/常服/铠甲（铠甲仅男性），唐宋明清另补闺阁装/侍女装/士绅便服/平民装四类身份场景。"
+    "note": "每条含中英双语正向词、定向负面词（分中文/英文数组）、核心锚点、形制红线与年代区间。共 14 个时期，场景分三层：制度礼仪场合（礼服/朝服/官服公服/常服/铠甲）、人生礼仪场合（婚服吉服）、身份日常场合（闺阁装/侍女装/士绅便服/平民装，仅唐宋明清）；铠甲仅男性，其余各场景男女皆备。"
   },
   "methodology": {
     "principles": [
@@ -3786,6 +3786,3329 @@
         "旗头",
         "花盆底",
         "凤冠霞帔"
+      ]
+    },
+    {
+      "id": "xzsz-m-co",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "冕服、弁服、朝会礼服",
+      "promptZh": "中国夏商周时期男性朝服，冕服与弁服用于朝会，上衣下裳，玄衣纁裳，交领右衽，袖口较窄，蔽膝垂于膝前，冕冠垂旒，玉圭，革带大带，佩玉，舄履，云雷纹与蟠螭纹织绣，麻葛织物质感，庄重古朴，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Xia Shang Zhou dynasty Chinese male court attire, mianfu and bianfu for court audiences, upper garment and lower skirt, dark top with reddish-brown skirt, cross-collar right-facing lapel, narrow sleeves, bixi knee cover, mian crown with jade beads, jade gui, leather and silk belts, jade pendants, ceremonial shoes, cloud-thunder and dragon motifs, hemp texture, solemn archaic, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "宽袍大袖",
+        "唐代浓妆",
+        "现代剪裁"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "futou",
+        "mandarin square",
+        "mamian skirt",
+        "Qing headdress",
+        "Tang makeup",
+        "modern tailoring"
+      ],
+      "anchors": [
+        "上衣下裳",
+        "玄衣纁裳",
+        "交领右衽",
+        "蔽膝",
+        "冕冠垂旒",
+        "云雷纹"
+      ],
+      "avoid": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "xzsz-m-o",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "冠弁服、玄端、组绶",
+      "promptZh": "中国夏商周时期男性官服，冠弁服与玄端，上衣下裳，玄衣纁裳，交领右衽，蔽膝芾垂于膝前，冠冕旒数标识尊卑，组绶系玉佩与印环，革带大带，玉圭，云雷纹蟠螭纹织绣，麻葛织物，等级秩序由冠制绶色与玉饰差别体现，博物馆级服饰考古复原，写实工笔",
+      "promptEn": "Xia Shang Zhou dynasty Chinese male official robe, guanbianfu and xuanduan, upper garment and lower skirt, dark top with reddish-brown skirt, cross-collar right-facing lapel, knee cover bi before the knees, crown bead counts marking rank, silk ribbons with jade pendants, leather and silk belts, jade gui, cloud-thunder and dragon motifs, hemp texture, hierarchy shown through crown forms and ribbon colors, museum-grade reconstruction, realistic gongbi",
+      "negativeZh": [
+        "补子",
+        "马面裙",
+        "幞头",
+        "顶戴花翎",
+        "现代剪裁"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "mamian skirt",
+        "futou",
+        "rank hat feathers",
+        "modern tailoring"
+      ],
+      "anchors": [
+        "冠弁服",
+        "玄端",
+        "组绶",
+        "蔽膝",
+        "玉圭"
+      ],
+      "avoid": [
+        "补子",
+        "圆领袍",
+        "幞头",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "xzsz-m-w",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "爵弁、玄端、纁裳缁袘",
+      "promptZh": "中国夏商周男性婚服吉服，周代士昏礼制度，玄纁之色，爵弁赤黑色，玄端上衣配纁裳浅红下裳，缁袘衣缘，大带革带，舄履，庄重古朴，婚礼尚玄不尚大红，博物馆级周代服饰复原，工笔画风格",
+      "promptEn": "Xia Shang Zhou Chinese male wedding robe; Zhou dynasty Shi-Hun-Li wedding rite; xuancan dark and pale crimson palette; juebian cap; xuanduan upper robe with xun lower skirt; dark trimmed hem; wide sash and leather belt; ceremonial xi shoes; solemn archaic mood; wedding favors dark tones over bright red; museum-grade reconstruction",
+      "negativeZh": [
+        "大红凤冠",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "chest-high ruqun",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "玄纁之色",
+        "爵弁",
+        "纁裳缁袘",
+        "士昏礼"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "xzsz-f-co",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "后妃朝贺礼服、袆衣六服、深衣",
+      "promptZh": "中国夏商周时期女性后妃朝贺礼服，后妃六服制度，袆衣揄翟阙翟以纹章别尊卑，深衣右衽宽袖，长裙曳地，笄簪玉佩，锦绣缘边，云雷纹与蟠螭纹，庄重古朴，博物馆级服饰考古复原，工笔画风格；本图为后妃朝贺礼服，不与男子朝服混穿",
+      "promptEn": "Xia Shang Zhou dynasty Chinese female court audience attire for empresses and consorts, six ceremonial robes system, Huyi Yudi Quedi distinguished by emblems, shenyi deep robe with right-facing lapel and wide sleeves, floor-length skirt, hairpin and jade pendants, brocade borders, cloud-thunder and dragon motifs, solemn archaic, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "futou",
+        "mandarin square",
+        "Qing headdress",
+        "Ming phoenix crown",
+        "modern dress"
+      ],
+      "anchors": [
+        "后妃六服",
+        "袆衣揄翟",
+        "深衣右衽",
+        "笄簪玉佩",
+        "云雷纹"
+      ],
+      "avoid": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "xzsz-f-o",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇礼服、六服、副笄六珈",
+      "promptZh": "中国夏商周时期命妇礼服，王后六服之制，褘衣揄狄阙狄鞠衣展衣缘衣，上衣下裳连属，交领右衽，玄色纁色，副笄六珈首饰，组绶随夫爵等级，玉佩绣履，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Xia Shang Zhou dynasty Chinese noblewoman ceremonial robe, six robes system, huiyi and yudi and quedi and juyi and zhanyi and yuanyi, one-piece upper and lower garment, cross-collar right-facing lapel, dark and reddish-brown tones, fu ji hair ornaments with six jade pieces, silk ribbons following husband rank, jade pendants and embroidered shoes, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "六服",
+        "副笄六珈",
+        "组绶",
+        "上衣下裳"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "xzsz-f-w",
+      "slug": "zhou-xia-shang",
+      "era": "夏商周",
+      "years": "约前2070–前771",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "纯衣纁袡、深衣、次笄",
+      "promptZh": "中国夏商周女性婚服吉服，周代士昏礼，新娘次笄首饰，纯衣深衣配纁袡浅红衣缘，玄色为主，衣缘绣云雷纹，素雅庄重，博物馆级周代服饰复原，工笔重彩",
+      "promptEn": "Xia Shang Zhou Chinese female wedding robe; Zhou dynasty Shi-Hun-Li rite; bride with ci hair ornament and ji pin; chunyi deep robe with xunran pale crimson hem; dark tone dominant; cloud and thunder embroidery on trim; plain and solemn; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "纯衣纁袡",
+        "玄色深衣",
+        "次笄",
+        "云雷纹"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "cqzg-m-co",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "朝服、深衣、冕服",
+      "promptZh": "中国春秋战国时期男性朝服，深衣与冕服用于朝会，褒衣博带，宽袖，高冠，交领右衽，衣缘锦绣，玉佩组绶，蟠螭纹与云纹织绣，丝麻质感，庄重典雅，博物馆级服饰考古复原，工笔重彩",
+      "promptEn": "Spring and Autumn Warring States period Chinese male court attire, shenyi deep robe and mianfu for court audiences, broad robes and wide sashes, wide sleeves, tall crown, cross-collar right-facing lapel, brocade borders, jade pendant sets, dragon and cloud motifs, silk and hemp texture, solemn elegant, museum-grade reconstruction",
+      "negativeZh": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "futou",
+        "mandarin square",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "深衣",
+        "褒衣博带",
+        "宽袖",
+        "高冠",
+        "佩玉",
+        "蟠螭纹"
+      ],
+      "avoid": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "cqzg-m-o",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "冠笄、深衣、组绶、带钩",
+      "promptZh": "中国春秋战国时期男性官服，士大夫冠笄与深衣，褒衣博带，交领右衽，曲裾绕襟，冠式与组绶颜色区分等级，革带带钩，佩玉玉圭，芾与鞶带，各国形制不一，古朴典雅，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Spring and Autumn Warring States Chinese male official robe, scholar-official crown and shenyi robe, broad robe and wide sash, cross-collar right-facing lapel, curved lapel wrapping, crown styles and ribbon colors marking rank, leather belt with hook, jade pendants and gui, knee cover and broad belt, varying state styles, archaic elegance, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "圆领袍",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "round collar robe",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "冠笄",
+        "深衣",
+        "组绶",
+        "带钩",
+        "褒衣博带"
+      ],
+      "avoid": [
+        "补子",
+        "幞头",
+        "乌纱帽",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "cqzg-m-w",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "玄端、曲裾深衣、爵弁",
+      "promptZh": "中国春秋战国男性婚服吉服，承周制玄纁婚礼，爵弁玄端，曲裾深衣绕襟右衽，缁衣纁裳，大带束腰，革带玉佩，古朴庄重，婚服尚玄，博物馆级春秋战国服饰复原，工笔重彩",
+      "promptEn": "Spring and Autumn Warring States Chinese male wedding robe; inheriting Zhou xuancan wedding rite; juebian cap and xuanduan; quju deep robe with right-facing wrapped lapel; black upper robe and pale crimson skirt; wide sash; leather belt and jade pendant; archaic and solemn; dark wedding tone; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "玄纁婚制",
+        "曲裾深衣",
+        "爵弁玄端",
+        "右衽绕襟"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "cqzg-f-co",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "后妃朝贺礼服、曲裾深衣、绕襟袍",
+      "promptZh": "中国春秋战国时期女性后妃朝贺礼服，曲裾深衣绕襟数重，宽袖，长裙曳地，袆衣遗制以纹章别等，高髻笄簪玉佩，衣缘锦绣，蟠螭云纹，庄重典雅，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Spring and Autumn Warring States period Chinese female court audience attire for consorts, quju shenyi with overlapping winding lapels, wide sleeves, floor-length skirt, Huyi tradition with emblem ranks, tall bun with hairpins and jade pendants, brocade borders, dragon and cloud motifs, solemn elegant, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "Qing headdress",
+        "Ming phoenix crown",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "曲裾深衣",
+        "绕襟数重",
+        "宽袖",
+        "袆衣遗制",
+        "笄簪玉佩"
+      ],
+      "avoid": [
+        "圆领袍",
+        "旗头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "cqzg-f-o",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇深衣、笄珈、组绶",
+      "promptZh": "中国春秋战国时期命妇礼服，曲裾深衣，交领右衽，褒衣博带，笄珈首饰与玉饰，组绶依夫爵分等，绣纹云雷纹与蟠螭纹，绣履，各国风俗略有差异，庄重古朴，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Spring and Autumn Warring States Chinese noblewoman ceremonial robe, curved-lapel shenyi robe, cross-collar right-facing lapel, broad robe and wide sash, hairpin and jade ornaments, silk ribbons by husband rank, cloud-thunder and dragon embroidery, embroidered shoes, regional variations, solemn archaic, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "曲裾深衣",
+        "笄珈",
+        "组绶",
+        "褒衣博带"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "cqzg-f-w",
+      "slug": "chunqiu-zhanguo",
+      "era": "春秋战国",
+      "years": "前770–前221",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "纯衣纁袡、曲裾深衣、绕襟袍",
+      "promptZh": "中国春秋战国女性婚服吉服，承周礼玄纁制度，新娘纯衣深衣配纁袡缘饰，曲裾绕襟右衽，衣长曳地，次笄簪钗，素雅端庄，婚服玄色为主，博物馆级春秋战国服饰复原，工笔画风格",
+      "promptEn": "Spring and Autumn Warring States Chinese female wedding robe; inheriting Zhou xuancan rite; bride in chunyi deep robe with xunran trim; quju wrapped lapel to the right; floor-length hem; ci hair ornament and ji pin; elegant and restrained; dark wedding tone; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "chest-high ruqun",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "纯衣纁袡",
+        "曲裾绕襟",
+        "右衽",
+        "玄色婚服"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "qin-m-co",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "realistic-gongbi",
+      "form": "朝服、深衣、冠服（尚黑）",
+      "promptZh": "中国秦代男性朝服，深衣与冠服尚黑，朝会服色以玄黑为尊，交领右衽，袖口较窄，曲裾绕襟，革带佩玉，冠帽庄重，云气纹与几何纹织绣，麻葛质感，肃穆威严，博物馆级服饰考古复原，写实工笔",
+      "promptEn": "Qin dynasty Chinese male court attire, shenyi deep robe and crown attire in black, black as supreme court color, cross-collar right-facing lapel, narrow sleeves, curving winding lapel, leather belt and jade pendants, solemn crown, cloud and geometric motifs, hemp texture, stern majestic, museum-grade reconstruction",
+      "negativeZh": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "futou",
+        "mandarin square",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "深衣",
+        "尚黑",
+        "冠服",
+        "交领右衽",
+        "庄重"
+      ],
+      "avoid": [
+        "圆领袍",
+        "幞头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "qin-m-o",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "袀玄、冠帻、印绶",
+      "promptZh": "中国秦代男性官服，尚黑水德，袀玄上下同色，深衣曲裾，交领右衽，冠帻制度，印绶为品级核心，黄金印赤绶与铜印黄绶分等，革带玉佩，靴履，云雷纹织绣，质朴威严，博物馆级服饰考古复原，写实风格",
+      "promptEn": "Qin dynasty Chinese male official robe, water virtue favoring black, uniform dark junxuan robe, curved-lapel shenyi, cross-collar right-facing lapel, crown and headwrap system, seal ribbons as rank core, gold seal with red ribbon and bronze seal with yellow ribbon by grade, leather belt and jade pendants, boots, cloud-thunder motifs, plain and imposing, museum-grade reconstruction, realistic style",
+      "negativeZh": [
+        "补子",
+        "幞头",
+        "圆领袍",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "futou",
+        "round collar robe",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "袀玄",
+        "印绶",
+        "冠帻",
+        "尚黑"
+      ],
+      "avoid": [
+        "补子",
+        "幞头",
+        "乌纱帽",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "qin-m-w",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "realistic-gongbi",
+      "form": "深衣、玄色冠服、大带",
+      "promptZh": "中国秦代男性婚服吉服，秦尚黑水德，婚服承周玄纁而偏玄黑，深衣曲裾，黑色冠服，大带革带，素色履，庄重肃穆，婚礼尚黑，博物馆级秦代服饰复原，工笔画风格",
+      "promptEn": "Qin dynasty Chinese male wedding robe; Qin exalts black under water virtue; wedding inherits Zhou xuancan yet favors dark black; quju deep robe; black ceremonial cap and robe; wide sash and leather belt; plain shoes; solemn; museum-grade reconstruction",
+      "negativeZh": [
+        "大红凤冠",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "chest-high ruqun",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "尚黑",
+        "玄色深衣",
+        "曲裾",
+        "冠服"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "qin-f-co",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "后妃朝贺礼服、曲裾深衣、尚黑",
+      "promptZh": "中国秦代女性后妃朝贺礼服，曲裾深衣绕襟，服色尚黑，交领右衽，宽袖长裙，笄簪玉佩，素色锦绣缘边，云气几何纹，肃穆端庄，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Qin dynasty Chinese female court audience attire for consorts, quju shenyi with winding lapel, black as favored color, cross-collar right-facing lapel, wide sleeves and long skirt, hairpins and jade pendants, plain brocade borders, cloud and geometric motifs, stern dignified, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "Qing headdress",
+        "Ming phoenix crown",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "曲裾深衣",
+        "绕襟",
+        "尚黑",
+        "笄簪玉佩"
+      ],
+      "avoid": [
+        "圆领袍",
+        "旗头",
+        "补子",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "qin-f-o",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇袀玄、印绶、深衣",
+      "promptZh": "中国秦代命妇礼服，尚黑袀玄深衣，交领右衽，曲裾绕襟，组绶与印绶随夫爵秩，笄珈首饰，玉佩，绣履，质朴庄重，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Qin dynasty Chinese noblewoman ceremonial robe, black junxuan shenyi robe, cross-collar right-facing lapel, curved lapel wrapping, seal ribbons following husband rank, hairpin and jade ornaments, jade pendants, embroidered shoes, plain and solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "袀玄",
+        "印绶",
+        "曲裾",
+        "尚黑"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "qin-f-w",
+      "slug": "qin",
+      "era": "秦",
+      "years": "前221–前207",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "深衣、纁缘、笄簪",
+      "promptZh": "中国秦代女性婚服吉服，婚礼承周制玄纁，秦人尚黑，新娘黑色深衣配纁色衣缘，曲裾绕襟右衽，笄簪束发，衣缘织锦纹，端庄古朴，博物馆级秦代服饰复原，工笔重彩",
+      "promptEn": "Qin dynasty Chinese female wedding robe; wedding inherits Zhou xuancan; Qin favors black; bride in black deep robe with pale crimson trim; quju wrapped right-facing lapel; ji hairpin; brocade patterned hem; dignified and archaic; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "尚黑深衣",
+        "纁色衣缘",
+        "曲裾右衽",
+        "笄簪"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "han-m-co",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服、曲裾深衣",
+      "promptZh": "中国汉代男性朝服，冕服与朝服用于朝会，西汉曲裾东汉直裾，宽袍大袖，进贤冠介帻，织锦云气纹，革带玉佩绶印，舄履，庄重端严，博物馆级汉代服饰复原，工笔画风格",
+      "promptEn": "Han dynasty Chinese male court attire, mianfu and court robe for audiences, western Han quju and eastern Han zhiju, broad robe with wide sleeves, jinxian crown and jieze headwear, brocade cloud motifs, leather belt jade pendants and seal ribbon, ceremonial shoes, solemn dignified, museum-grade reconstruction",
+      "negativeZh": [
+        "网巾",
+        "补子",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wangjin",
+        "mandarin square",
+        "rank feathers",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "冕服",
+        "西汉曲裾东汉直裾",
+        "宽袍大袖",
+        "进贤冠",
+        "织锦云气纹"
+      ],
+      "avoid": [
+        "网巾",
+        "补子",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "han-m-o",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "冠服、印绶、朝服",
+      "promptZh": "中国汉代男性官服，冠服与印绶制度，进贤冠獬豸冠武冠按职分，长冠与帻，袍服直裾或曲裾，印绶以金银铜印与青紫黄绶分秩石等级，革带大带，蔽膝佩玉，笏板靴履，庄重端严，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Han dynasty Chinese male official robe, crown and seal ribbon system, jinxian crown and xiezhai crown and martial crown by office, long crown and headwrap, straight or curved lapel pao robe, gold silver and bronze seals with blue purple and yellow ribbons marking rank, leather and silk belts, knee cover and jade pendants, tablet and boots, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "幞头",
+        "圆领袍",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "futou",
+        "round collar robe",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "进贤冠",
+        "印绶",
+        "绶色分秩",
+        "直裾袍"
+      ],
+      "avoid": [
+        "补子",
+        "幞头",
+        "乌纱帽",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "han-m-w",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "玄端、曲裾深衣、进贤冠",
+      "promptZh": "中国汉代男性婚服吉服，承周玄纁婚制，西汉曲裾东汉直裾，玄色深衣，进贤冠，大带革带，玉佩绶带，履舄，庄重端方，婚服尚玄，博物馆级汉代服饰复原，工笔画风格",
+      "promptEn": "Han dynasty Chinese male wedding robe; inheriting Zhou xuancan rite; Western Han quju and Eastern Han zhiju; dark deep robe; jinxian cap; wide sash and leather belt; jade pendant and silk ribbon; ceremonial shoes; dignified; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "玄纁婚制",
+        "曲裾直裾",
+        "进贤冠",
+        "玉佩绶带"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "han-f-co",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、曲裾深衣、大袖袍",
+      "promptZh": "中国汉代女性后妃朝贺礼服，曲裾深衣与大袖袍，袆衣翟衣遗制，右衽宽袖，长裙曳地，步摇簪钗，白粉胭脂朱唇，织锦云气纹，华贵端庄，博物馆级汉代服饰复原，工笔重彩",
+      "promptEn": "Han dynasty Chinese female court audience attire for empresses and consorts, quju shenyi and large-sleeve robe, Huyi and diyi traditions, right-facing lapel with wide sleeves, floor-length skirt, buyao hairpins, white powder rouge and red lips, brocade cloud motifs, luxurious dignified, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Qing headdress",
+        "stand collar",
+        "Ming phoenix crown",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "曲裾深衣",
+        "大袖袍",
+        "袆衣翟衣",
+        "步摇簪钗",
+        "白粉胭脂朱唇"
+      ],
+      "avoid": [
+        "旗头",
+        "补子",
+        "马面裙",
+        "立领"
+      ]
+    },
+    {
+      "id": "han-f-o",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇礼服、印绶、深衣",
+      "promptZh": "中国汉代命妇礼服，深衣曲裾或直裾，交领右衽，印绶随夫秩石，绶色青紫黄分等，假髻步摇钿钗，玉佩绣履，云气纹与四神纹，庄重典雅，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Han dynasty Chinese noblewoman ceremonial robe, shenyi robe with curved or straight lapel, cross-collar right-facing lapel, seal ribbons following husband rank, blue purple and yellow ribbon colors, false bun with hairpins and ornaments, jade pendants and embroidered shoes, cloud and four-symbol motifs, solemn elegant, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "深衣",
+        "印绶",
+        "步摇",
+        "云气纹"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "han-f-w",
+      "slug": "han",
+      "era": "汉",
+      "years": "前202–220（西汉曲裾／东汉直裾）",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "袿衣、曲裾深衣、步摇",
+      "promptZh": "中国汉代女性婚服吉服，承周礼玄纁，新娘袿衣深衣，曲裾绕襟右衽，玄色配纁缘，大袖飘曳，步摇簪钗，织锦刺绣，端庄典雅，博物馆级汉代服饰复原，工笔重彩",
+      "promptEn": "Han dynasty Chinese female wedding robe; inheriting Zhou xuancan rite; bride in guiyi deep robe; quju wrapped right-facing lapel; dark robe with pale crimson trim; flowing wide sleeves; buyao hairpin and gold chai; brocade embroidery; elegant; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "袿衣",
+        "曲裾右衽",
+        "玄纁",
+        "步摇簪钗"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "wjnb-m-co",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服、宽衫",
+      "promptZh": "中国魏晋南北朝时期男性朝服，冕服与朝服，褒衣博带，宽衫大袖，幅巾或进贤冠，麈尾，交领右衽，素色丝麻，玄言清谈风气，飘逸庄重，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Wei Jin Southern and Northern Dynasties Chinese male court attire, mianfu and court robe, broad robes and wide sashes, wide-sleeve loose shirt, headscarf or jinxian crown, chenwei fly-whisk, cross-collar right-facing lapel, plain silk and hemp, archaic elegant, museum-grade reconstruction",
+      "negativeZh": [
+        "圆领袍",
+        "补子",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "round collar robe",
+        "mandarin square",
+        "rank feathers",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "褒衣博带",
+        "宽衫大袖",
+        "幅巾",
+        "麈尾"
+      ],
+      "avoid": [
+        "圆领袍",
+        "补子",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "weijin-m-o",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "冠帻、笼冠、五时服、绶带",
+      "promptZh": "中国魏晋南北朝时期男性官服，冠帻与笼冠，进贤冠梁数分品，褒衣博带，宽袖衫，五时服随季节易色，青赤白黑黄，绶带与玉佩标识等级，革带履靴，清瘦飘逸，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Wei Jin Southern and Northern Dynasties Chinese male official robe, crown and headwrap and cage crown, crown ridges marking rank, broad robe and wide sash, wide-sleeve shirt, five seasonal colors of blue red white black and yellow, silk ribbons and jade pendants showing grade, leather belt and boots, slender and flowing, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "幞头",
+        "圆领袍",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "futou",
+        "round collar robe",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "笼冠",
+        "褒衣博带",
+        "五时服",
+        "绶带"
+      ],
+      "avoid": [
+        "补子",
+        "幞头",
+        "乌纱帽",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "wjnb-m-w",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "宽衫、大袖、巾帽",
+      "promptZh": "中国魏晋南北朝男性婚服吉服，承玄纁婚制，褒衣博带，宽衫大袖，巾帽束发，玄色礼服，大带玉佩，履舄，风流庄重，婚服尚玄，博物馆级魏晋服饰复原，工笔画风格",
+      "promptEn": "Wei Jin Northern and Southern Dynasties Chinese male wedding robe; inheriting xuancan rite; broad robe and wide sash; wide-sleeved shirt; jin cap; dark ceremonial robe; wide sash and jade pendant; ceremonial shoes; refined and solemn; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "玄纁婚制",
+        "褒衣博带",
+        "宽衫大袖",
+        "巾帽"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "wjnb-f-co",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、大袖衫、襦裙礼服",
+      "promptZh": "中国魏晋南北朝时期女性后妃朝贺礼服，大袖衫与襦裙礼服，假髻步摇，斜红与花钿初现，交领右衽，宽袖长裙，披帛轻绕，素雅飘逸，博物馆级服饰考古复原，工笔重彩",
+      "promptEn": "Wei Jin Southern and Northern Dynasties Chinese female court audience attire for consorts, large-sleeve shirt and ruqun ceremonial dress, false bun and buyao hair ornaments, xiehong cheek marks and early huadian, cross-collar right-facing lapel, wide sleeves and long skirt, light pibo scarf, elegant flowing, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Qing headdress",
+        "stand collar",
+        "Ming phoenix crown",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "大袖衫",
+        "假髻步摇",
+        "斜红",
+        "花钿初现"
+      ],
+      "avoid": [
+        "旗头",
+        "补子",
+        "马面裙",
+        "立领"
+      ]
+    },
+    {
+      "id": "weijin-f-o",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇礼服、花钗、绶带",
+      "promptZh": "中国魏晋南北朝时期命妇礼服，大袖衫与深衣，交领右衽，褒衣博带，假髻步摇与花钗首饰按品级，绶带随夫爵，玉佩绣履，清瘦飘逸，织物轻薄，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Wei Jin Southern and Northern Dynasties Chinese noblewoman ceremonial robe, wide-sleeve shirt and shenyi robe, cross-collar right-facing lapel, broad robe and wide sash, false bun with hairpins and floral hair ornaments by rank, silk ribbons following husband rank, jade pendants and embroidered shoes, slender flowing and light fabric, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "花钗",
+        "大袖衫",
+        "绶带",
+        "假髻"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "wjnb-f-w",
+      "slug": "wei-jin",
+      "era": "魏晋南北朝",
+      "years": "220–589",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "大袖衫、襦裙礼服、玄纁",
+      "promptZh": "中国魏晋南北朝女性婚服吉服，承周礼玄纁，新娘大袖衫配襦裙，褒衣博带，玄色为主纁色为缘，高髻簪钗步摇，织锦纹样，飘逸典雅，博物馆级魏晋服饰复原，工笔重彩",
+      "promptEn": "Wei Jin Northern and Southern Dynasties Chinese female wedding robe; inheriting Zhou xuancan rite; bride in large-sleeve robe and ruqun; broad robe and wide sash; dark tone with pale crimson trim; tall bun with hairpin and buyao; brocade patterns; flowing elegance; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "大袖衫",
+        "玄纁婚服",
+        "褒衣博带",
+        "高髻步摇"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红吉服",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "tang-m-co",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服衮冕、圆领袍",
+      "promptZh": "中国唐代男性朝服，冕服衮冕与朝服，帝王衮冕十二章纹，常朝圆领袍渐成礼服，襕衫为士人朝服，幞头，玉带鱼袋笏板，靴，庄重华贵，博物馆级唐代服饰复原，工笔画风格",
+      "promptEn": "Tang dynasty Chinese male court attire, mianfu gunmian and court robe, imperial gunmian with twelve emblems, round-collar robe for regular court, lan gown for scholars, futou headwear, jade belt fish pouch and ivory tablet, boots, solemn luxurious, museum-grade reconstruction",
+      "negativeZh": [
+        "网巾",
+        "顶戴花翎",
+        "立领",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wangjin",
+        "rank feathers",
+        "stand collar",
+        "mandarin square",
+        "mamian skirt",
+        "modern suit"
+      ],
+      "anchors": [
+        "冕服衮冕",
+        "圆领袍",
+        "襕衫",
+        "幞头玉带鱼袋"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "suitang-m-o",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "品色服、幞头圆领袍、鱼袋玉带",
+      "promptZh": "中国隋唐时期男性官服，品色服制度，三品以上紫五品以上绯六七品绿八九品青，幞头圆领袍，玉带銙数按品级，金鱼袋银鱼袋，笏板皮靴，织锦纹样，庄重华贵，博物馆级复原，工笔画风格",
+      "promptEn": "Sui Tang dynasty Chinese male official robe, rank color system, purple above third rank and crimson above fifth and green for sixth and seventh and blue for eighth and ninth, futou and round-collar robe, jade belt plaques by rank, gold and silver fish pouches, tablet and leather boots, brocade patterns, solemn and sumptuous, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "mamian skirt",
+        "rank hat feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "品色服",
+        "幞头",
+        "鱼袋",
+        "玉带",
+        "圆领袍"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "tang-m-w",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "绛纱袍、襕衫、幞头",
+      "promptZh": "中国唐代男性婚服吉服，唐制婚礼新郎着绛纱袍或绯色公服，士人襕衫，幞头玉带，簪花红花，靴，迎亲喜庆，绯红男服与青绿女服相配，博物馆级唐代服饰复原，工笔画风格",
+      "promptEn": "Sui Tang Chinese male wedding robe; Tang groom in jiangsha crimson robe or vermilion official robe; scholars in lan gown; futou cap and jade belt; red flower pinned in hair; boots; joyous wedding procession; crimson groom paired with green bride; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "绛纱袍",
+        "襕衫",
+        "幞头簪花",
+        "红男绿女"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "tang-f-co",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、袆衣、花钗礼衣",
+      "promptZh": "中国唐代女性后妃朝贺礼服，皇后袆衣为最高礼服，花钗礼衣与命妇翟衣按品级，大袖衫披帛，齐胸襦裙，高髻簪花金钿，花钿斜红点唇面靥白妆，浓艳唐妆，织金锦绣，华丽开放，博物馆级唐代服饰复原，工笔重彩",
+      "promptEn": "Tang dynasty Chinese female court audience attire for empresses and consorts, empress Huyi ceremonial robe as highest rank, huachai liyi and rank-based diyi for noblewomen, large-sleeve robe with pibo scarf, chest-high ruqun, tall bun with gold flowers, huadian forehead mark and xiehong cheek marks, red lips and baimian white makeup, elaborate Tang makeup, gold brocade, luxurious, museum-grade reconstruction",
+      "negativeZh": [
+        "花盆底",
+        "宋式褙子",
+        "缠足弓鞋",
+        "珍珠妆",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "flowerpot shoes",
+        "Song beizi",
+        "bound feet",
+        "lotus shoes",
+        "pearl makeup",
+        "Qing headdress",
+        "modern dress"
+      ],
+      "anchors": [
+        "袆衣",
+        "花钗礼衣",
+        "大袖衫披帛",
+        "齐胸襦裙",
+        "花钿斜红点唇"
+      ],
+      "avoid": [
+        "马面裙",
+        "立领",
+        "旗头",
+        "凤冠霞帔"
+      ]
+    },
+    {
+      "id": "suitang-f-o",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi-heavy",
+      "form": "命妇礼服、花钗礼衣、钿钗礼衣",
+      "promptZh": "中国隋唐时期命妇礼服，花钗礼衣与钿钗礼衣，翟衣按品级，花钗枝数分尊卑，青色绯色礼衣，大袖衫披帛，高髻花钗首饰，玉佩绣履，织金刺绣，华贵端庄，博物馆级复原，工笔重彩",
+      "promptEn": "Sui Tang dynasty Chinese noblewoman ceremonial robe, floral hairpin ceremonial dress and tianchai dress, diyi gown by rank, number of hairpin branches marking status, blue and crimson ceremonial robes, wide-sleeve shirt and silk scarf, tall bun with floral hairpins, jade pendants and embroidered shoes, gold weaving and embroidery, sumptuous and dignified, museum-grade reconstruction, heavy gongbi",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "花钗礼衣",
+        "钿钗礼衣",
+        "翟衣",
+        "大袖"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "tang-f-w",
+      "slug": "sui-tang",
+      "era": "隋唐",
+      "years": "581–907",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "青绿婚服、花钗礼衣、大袖衫",
+      "promptZh": "中国唐代女性婚服吉服，唐制新娘着青质连裳青绿大袖衫，花钗礼衣，肩绕披帛，金钿花钗高髻，青绿为主色，与绯红新郎相映，华丽喜庆，博物馆级唐代服饰复原，工笔重彩",
+      "promptEn": "Sui Tang Chinese female wedding robe; Tang bride in green lianshang and green large-sleeve robe; huachai liyi; pibo silk scarf over shoulders; gold flower hairpins in tall bun; green as dominant color; paired with crimson groom; sumptuous and joyous; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "stand collar",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "青绿婚服",
+        "花钗礼衣",
+        "大袖衫披帛",
+        "金钿高髻"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "wdsg-m-co",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服、圆领袍",
+      "promptZh": "中国五代十国时期男性朝服，冕服与朝服承唐启宋，圆领袍，幞头脚渐长，玉带鱼袋笏板，靴，织锦纹样，衣制趋于整肃，庄重古朴，博物馆级服饰考古复原，工笔画风格",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese male court attire, mianfu and court robe inheriting Tang and anticipating Song, round-collar robe, futou with lengthening wings, jade belt fish pouch and ivory tablet, boots, brocade motifs, increasingly orderly dress system, solemn archaic, museum-grade reconstruction",
+      "negativeZh": [
+        "网巾",
+        "补子",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wangjin",
+        "mandarin square",
+        "rank feathers",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "承唐启宋",
+        "圆领袍",
+        "幞头脚渐长",
+        "玉带笏板"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "five-m-o",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "品色服、幞头硬脚、鱼袋玉带",
+      "promptZh": "中国五代十国时期男性官服，沿唐制品色服，幞头硬脚渐趋展脚，圆领袍，玉带鱼袋，笏板靴履，各国规制略有损益，织锦纹样，庄重，博物馆级复原，工笔画风格",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese male official robe, Tang-style rank colors, futou with stiffened wings evolving into extended wings, round-collar robe, jade belt and fish pouch, tablet and boots, slight variations among states, brocade patterns, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "mamian skirt",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "品色服",
+        "幞头硬脚",
+        "鱼袋",
+        "玉带"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "wdsg-m-w",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "圆领袍、幞头、绯色公服",
+      "promptZh": "中国五代十国男性婚服吉服，承唐制婚礼，圆领袍绯色吉服，幞头玉带，簪花喜庆，靴，婚礼沿用唐风青绿女服配绯红男服，博物馆级五代十国服饰复原，工笔画风格",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese male wedding robe; inheriting Tang wedding style; round-collar vermilion robe; futou cap and jade belt; pinned flower; boots; Tang-style green bride with crimson groom; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "mamian skirt",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "圆领袍",
+        "幞头",
+        "绯色吉服",
+        "唐制遗风"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "wdsg-f-co",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "后妃朝贺礼服、大袖衫、襦裙礼服",
+      "promptZh": "中国五代十国时期女性后妃朝贺礼服，大袖衫与襦裙礼服，花钗礼衣遗风，纤瘦为尚，高髻簪钗，披帛，淡雅妆容，织绣精致，博物馆级服饰考古复原，工笔淡彩",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese female court audience attire for consorts, large-sleeve shirt and ruqun ceremonial dress, legacy of huachai liyi, slender ideal, tall bun with hairpins, pibo scarf, light elegant makeup, fine embroidery, museum-grade reconstruction",
+      "negativeZh": [
+        "旗头",
+        "立领",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Qing headdress",
+        "stand collar",
+        "Ming phoenix crown",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "大袖衫",
+        "襦裙",
+        "花钗礼衣遗风",
+        "纤瘦"
+      ],
+      "avoid": [
+        "旗头",
+        "补子",
+        "马面裙",
+        "立领"
+      ]
+    },
+    {
+      "id": "five-f-o",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi-heavy",
+      "form": "命妇礼服、花钗礼衣、大袖衫",
+      "promptZh": "中国五代十国时期命妇礼服，承唐制花钗礼衣与大袖衫，花钗枝数按品级，钿钗首饰，披帛，高髻，玉佩绣履，织金刺绣，华贵端庄，博物馆级复原，工笔重彩",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese noblewoman ceremonial robe, Tang-style floral hairpin ceremonial dress and wide-sleeve shirt, hairpin branches by rank, ornamental hairpins, silk scarf, tall bun, jade pendants and embroidered shoes, gold weaving and embroidery, sumptuous and dignified, museum-grade reconstruction, heavy gongbi",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "花钗礼衣",
+        "大袖衫",
+        "披帛",
+        "钿钗"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "wdsg-f-w",
+      "slug": "five-dynasties",
+      "era": "五代十国",
+      "years": "907–979",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "青绿大袖衫、高腰襦裙、花钗",
+      "promptZh": "中国五代十国女性婚服吉服，承唐制青绿婚服，新娘大袖衫配高腰襦裙，花钗礼衣遗风，披帛，高髻簪花，青绿喜庆，博物馆级五代十国服饰复原，工笔重彩",
+      "promptEn": "Five Dynasties and Ten Kingdoms Chinese female wedding robe; inheriting Tang green wedding style; bride in large-sleeve robe and high-waist ruqun; huachai liyi legacy; pibo scarf; tall bun with flowers; green festive tone; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "red bridal veil",
+        "Qing headdress",
+        "stand collar",
+        "mamian skirt",
+        "modern dress"
+      ],
+      "anchors": [
+        "青绿婚服",
+        "大袖衫",
+        "花钗遗风",
+        "高腰襦裙"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "liao-m-co",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "男",
+      "group": "契丹（并列汉族）",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、国服（契丹礼服）、汉式朝服",
+      "promptZh": "中国辽代男性朝服，契丹国服用于北面官朝会，左衽窄袖长袍，髡发，冠帽革带皮靴佩刀，汉式朝服用于南面官，南北面官制，国服与汉服并存，庄重；本图主体为契丹国服朝服，汉式朝服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Liao dynasty Chinese male court attire, Khitan national dress for northern officials, left-facing lapel narrow-sleeve long robe, khafa shaved hair, hat leather belt boots and dagger, Han-style court robe for southern officials, northern and southern official systems, national and Han dress coexisting, solemn",
+      "negativeZh": [
+        "右衽交领",
+        "圆领袍",
+        "幞头",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "right-facing cross lapel",
+        "round collar robe",
+        "futou",
+        "rank feathers",
+        "mandarin square",
+        "modern suit"
+      ],
+      "anchors": [
+        "国服",
+        "左衽窄袖",
+        "南北面官",
+        "髡发"
+      ],
+      "avoid": [
+        "右衽交领",
+        "补子",
+        "乌纱帽",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "liao-m-o",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "男",
+      "group": "契丹（并列汉族）",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "国服、汉式公服、品色",
+      "promptZh": "中国辽代男性官服，南北面官制，北面官契丹国服左衽窄袖长袍髡发冠帽革带皮靴佩刀，南面官汉式公服幞头圆领袍按唐制品色，鱼袋玉带，庄重，博物馆级复原，工笔画风格；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Liao dynasty Chinese male official robe, northern and southern official systems, northern officials in Khitan national dress with left-facing lapel narrow-sleeve robe and shaved hair and hat and belt and boots and dagger, southern officials in Han-style futou and round-collar robe with Tang rank colors, fish pouch and jade belt, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "mamian skirt",
+        "rank hat feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "南北面官",
+        "国服",
+        "左衽窄袖",
+        "品色"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "右衽交领",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "liao-m-w",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "男",
+      "group": "契丹（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "契丹左衽袍、国服、皮靴",
+      "promptZh": "中国辽代男性婚服吉服，契丹族国服制度，左衽窄袖盘领长袍，腰带皮靴，契丹冠帽，婚服尚黑红，汉式婚服并列，本图主体为契丹族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级辽代服饰复原，工笔画风格",
+      "promptEn": "Liao dynasty Chinese male wedding robe; Khitan national robe system; left-facing narrow-sleeve round-collar long robe; belt and leather boots; Khitan cap; dark and red wedding tones; Han-style wedding robe shown in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "契丹左衽袍",
+        "国服制度",
+        "盘领窄袖",
+        "皮靴"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "liao-f-co",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "女",
+      "group": "契丹（并列汉族）",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、契丹女服礼服、汉式礼服",
+      "promptZh": "中国辽代女性后妃朝贺礼服，契丹女服礼服，左衽窄袖长袍，髡发盘髻，耳坠项链，织金锦缘边，汉式礼服并存，庄重华丽；本图主体为契丹女服朝贺礼服，汉式礼服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Liao dynasty Chinese female court audience attire for consorts, Khitan female ceremonial robe, left-facing lapel narrow-sleeve long robe, shaved hair and coiled bun, earrings and necklaces, gold brocade borders, Han-style ceremonial dress coexisting, solemn luxurious",
+      "negativeZh": [
+        "右衽交领",
+        "凤冠霞帔",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "right-facing cross lapel",
+        "Ming phoenix crown",
+        "Qing headdress",
+        "stand collar",
+        "modern dress"
+      ],
+      "anchors": [
+        "契丹女服",
+        "左衽长袍",
+        "髡发盘髻",
+        "耳坠"
+      ],
+      "avoid": [
+        "右衽交领",
+        "凤冠霞帔",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "liao-f-o",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "女",
+      "group": "契丹（并列汉族）",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇国服、汉式命妇礼服",
+      "promptZh": "中国辽代命妇礼服，契丹国服命妇左衽窄袖长袍，髡发与契丹首服，革带皮靴，南北面官制下汉式命妇用霞帔大袖礼服，绶带依夫品，庄重，博物馆级复原，工笔画风格；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Liao dynasty Chinese noblewoman ceremonial robe, Khitan national dress with left-facing lapel narrow-sleeve robe, shaved hair and Khitan headdress, leather belt and boots, under northern and southern systems Han noblewomen using xiapei and wide-sleeve robes, ribbons by husband rank, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "凤冠霞帔为主",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown and xiapei as main",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "国服命妇",
+        "左衽窄袖",
+        "髡发",
+        "霞帔并列"
+      ],
+      "avoid": [
+        "凤冠霞帔混穿",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "liao-f-w",
+      "slug": "liao",
+      "era": "辽",
+      "years": "916–1125",
+      "gender": "女",
+      "group": "契丹（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "契丹长袍、毡冠、汉式礼服并列",
+      "promptZh": "中国辽代女性婚服吉服，契丹族新娘左衽窄袖长袍，毡冠或锦帽，皮靴，婚服织金纹样，汉女沿宋制大袖衫霞帔并列，本图主体为契丹族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级辽代服饰复原，工笔重彩",
+      "promptEn": "Liao dynasty Chinese female wedding robe; Khitan bride in left-facing narrow-sleeve long robe; felt cap or brocade hat; leather boots; gold-woven patterns; Han women following Song large-sleeve robe and xiapei in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "pibo",
+        "red bridal veil",
+        "modern dress"
+      ],
+      "anchors": [
+        "契丹长袍",
+        "左衽窄袖",
+        "毡冠皮靴",
+        "汉制并列"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "song-m-co",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服、公服",
+      "promptZh": "中国宋代男性朝服，朝服梁冠朱衣朱裳与公服并行，展脚幞头，圆领袍，公服按品级用紫绯绿青色，鱼袋玉带笏板，靴，内敛庄重，制度森严，博物馆级宋代服饰复原，工笔画风格",
+      "promptEn": "Song dynasty Chinese male court attire, liangguan crown with crimson robes and court dress alongside gongfu, flat-winged futou, round-collar robe, rank colors purple crimson green and qing, fish pouch jade belt and tablet, boots, restrained solemn, strict hierarchy, museum-grade reconstruction",
+      "negativeZh": [
+        "网巾",
+        "补子",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wangjin",
+        "mandarin square",
+        "rank feathers",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "展脚幞头",
+        "圆领公服",
+        "品级用色",
+        "鱼袋笏板"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "song-m-o",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "公服、幞头圆领袍、鱼袋梁冠",
+      "promptZh": "中国宋代男性官服，公服制度，展脚幞头，圆领袍，品色紫绯绿青按阶官，金鱼袋银鱼袋，玉带犀带金带，笏板靴履，朝服则用梁冠梁数分品，素雅端严，博物馆级复原，工笔画风格",
+      "promptEn": "Song dynasty Chinese male official robe, gongfu public dress system, extended-wing futou, round-collar robe, purple crimson green and blue rank colors, gold and silver fish pouches, jade and rhinoceros and gold belts, tablet and boots, court dress with ridged crowns by rank, restrained and dignified, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "马面裙",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "mamian skirt",
+        "rank hat feathers",
+        "modern suit",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "公服",
+        "展脚幞头",
+        "品色",
+        "鱼袋",
+        "梁冠"
+      ],
+      "avoid": [
+        "补子",
+        "马面裙",
+        "乌纱帽",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "song-m-w",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "襕衫、公服、幞头簪花",
+      "promptZh": "中国宋代男性婚服吉服，宋代婚礼新郎着襕衫或公服，幞头簪花，红色吉服渐盛，玉带靴，迎亲喜庆，红盖头婚俗起于此时，博物馆级宋代服饰复原，工笔画风格",
+      "promptEn": "Song dynasty Chinese male wedding robe; Song groom in lan gown or official robe; futou cap with pinned flower; red festive robe rising in popularity; jade belt and boots; wedding procession; red bridal veil custom emerging; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "马面裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "襕衫公服",
+        "幞头簪花",
+        "红色吉服",
+        "红盖头习俗"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "旗头",
+        "齐胸襦裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "song-f-co",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "后妃朝贺礼服、袆衣翟衣、霞帔",
+      "promptZh": "中国宋代女性后妃朝贺礼服，袆衣翟衣为后妃大礼，大袖衫与霞帔，礼服褙子直领对襟两侧开衩，命妇霞帔按等级配坠子，高髻插簪钗，淡妆花钿减少，珍珠妆为宋代特色，绣履，淡雅庄重，博物馆级复原，工笔淡彩",
+      "promptEn": "Song dynasty Chinese female court audience attire for empresses and consorts, Huyi and diyi as grand ceremonial robes, large-sleeve shirt and xiapei, ceremonial beizi with straight front and side slits, rank-based xiapei with pendant, tall bun with hairpins, light makeup with fewer huadian, pearl makeup typical of Song, embroidered shoes, elegant solemn, museum-grade reconstruction",
+      "negativeZh": [
+        "花钿浓妆",
+        "凤冠霞帔",
+        "缠足高跟鞋",
+        "唐妆"
+      ],
+      "negativeEn": [
+        "heavy huadian",
+        "Ming phoenix crown",
+        "high heels",
+        "Tang makeup",
+        "Qing headdress",
+        "modern dress"
+      ],
+      "anchors": [
+        "袆衣翟衣",
+        "大袖衫",
+        "霞帔",
+        "珍珠妆"
+      ],
+      "avoid": [
+        "齐胸襦裙",
+        "披帛",
+        "马面裙",
+        "旗头"
+      ]
+    },
+    {
+      "id": "song-f-o",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇礼服、花钗冠、霞帔",
+      "promptZh": "中国宋代命妇礼服，花钗冠与大袖衫，霞帔按品级绣纹，霞帔坠子，褙子，高髻珍珠妆，玉佩绣履，素雅端庄，博物馆级复原，工笔画风格",
+      "promptEn": "Song dynasty Chinese noblewoman ceremonial robe, floral hairpin crown and wide-sleeve shirt, xiapei scarf embroidered by rank, xiapei pendant, beizi jacket, tall bun with pearl makeup, jade pendants and embroidered shoes, restrained and dignified, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "明式凤冠霞帔",
+        "旗头",
+        "补子",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown and xiapei",
+        "Qing headdress",
+        "rank badge",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "花钗冠",
+        "霞帔",
+        "大袖衫",
+        "珍珠妆"
+      ],
+      "avoid": [
+        "明式凤冠霞帔",
+        "补子",
+        "旗头",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "song-f-w",
+      "slug": "song",
+      "era": "宋",
+      "years": "960–1279",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "大袖衫、霞帔、红盖头",
+      "promptZh": "中国宋代女性婚服吉服，新娘大袖衫配霞帔，礼服褙子，红盖头覆面为宋代婚俗标志，抹胸百褶裙，珍珠妆淡雅，喜庆端庄，博物馆级宋代服饰复原，工笔画风格",
+      "promptEn": "Song dynasty Chinese female wedding robe; bride in large-sleeve robe and xiapei; ceremonial beizi; red veil over face as Song wedding hallmark; moxiong and pleated skirt; pearl makeup; festive and dignified; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "旗头",
+        "马面裙",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "Qing headdress",
+        "mamian skirt",
+        "chest-high ruqun",
+        "flowerpot shoes",
+        "modern dress"
+      ],
+      "anchors": [
+        "红盖头",
+        "大袖衫",
+        "霞帔",
+        "珍珠妆"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "旗头",
+        "齐胸襦裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "jin-m-co",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "男",
+      "group": "女真（并列汉族）",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、女真族朝服、汉式朝服",
+      "promptZh": "中国金代男性朝服，女真族朝服左衽窄袖，髡发，织金锦，汉式朝服参用辽宋制度，女真与汉制并行，革带皮靴，庄重；本图主体为女真族朝服，汉式朝服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Jin dynasty Chinese male court attire, Jurchen court robe with left-facing lapel and narrow sleeves, shaved hair, gold brocade, Han-style court robe adopting Liao and Song systems, Jurchen and Han systems in parallel, leather belt and boots, solemn",
+      "negativeZh": [
+        "右衽交领",
+        "圆领袍",
+        "幞头",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "right-facing cross lapel",
+        "round collar robe",
+        "futou",
+        "rank feathers",
+        "mandarin square",
+        "modern suit"
+      ],
+      "anchors": [
+        "女真朝服",
+        "左衽窄袖",
+        "汉化",
+        "髡发"
+      ],
+      "avoid": [
+        "右衽交领",
+        "补子",
+        "乌纱帽",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "jin-m-o",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "男",
+      "group": "女真（并列汉族）",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "女真国服、汉式公服、品色",
+      "promptZh": "中国金代男性官服，女真国服左衽窄袖袍髡发辫发革带靴佩刀，汉式公服幞头圆领袍依宋制，品色与鱼袋分等，熙宗后汉化制度渐备，庄重，博物馆级复原，工笔画风格；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Jin dynasty Chinese male official robe, Jurchen national dress with left-facing lapel narrow-sleeve robe and shaved forehead with braid and belt and boots and dagger, Han-style futou and round-collar robe following Song systems, rank colors and fish pouches, increasing Sinicization after Emperor Xizong, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "mamian skirt",
+        "rank hat feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "女真国服",
+        "左衽窄袖",
+        "汉式公服",
+        "髡发辫发"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "右衽交领",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "jin-m-w",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "男",
+      "group": "女真（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "女真左衽袍、皮靴、汉式朝服并列",
+      "promptZh": "中国金代男性婚服吉服，女真族左衽窄袖长袍，皮靴腰带，女真冠帽，婚服尚白尚黑，汉式婚服沿宋制并列，本图主体为女真族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级金代服饰复原，工笔画风格",
+      "promptEn": "Jin dynasty Chinese male wedding robe; Jurchen left-facing narrow-sleeve long robe; leather boots and belt; Jurchen cap; white and dark wedding tones; Han-style wedding robe following Song in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "女真左衽袍",
+        "窄袖皮靴",
+        "女真冠帽",
+        "汉制并列"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "jin-f-co",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "女",
+      "group": "女真（并列汉族）",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、女真女服礼服、汉式礼服",
+      "promptZh": "中国金代女性后妃朝贺礼服，女真女服礼服，左衽窄袖，织金锦缘边，辫发盘髻，耳坠项链，汉式礼服并存，端庄华丽；本图主体为女真女服朝贺礼服，汉式礼服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Jin dynasty Chinese female court audience attire for consorts, Jurchen female ceremonial robe, left-facing lapel and narrow sleeves, gold brocade borders, braided hair in coiled bun, earrings and necklaces, Han-style ceremonial dress coexisting, dignified luxurious",
+      "negativeZh": [
+        "右衽交领",
+        "凤冠霞帔",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "right-facing cross lapel",
+        "Ming phoenix crown",
+        "Qing headdress",
+        "stand collar",
+        "modern dress"
+      ],
+      "anchors": [
+        "女真女服",
+        "左衽窄袖",
+        "织金锦",
+        "辫发盘髻"
+      ],
+      "avoid": [
+        "右衽交领",
+        "凤冠霞帔",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "jin-f-o",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "女",
+      "group": "女真（并列汉族）",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "命妇国服、汉式命妇礼服",
+      "promptZh": "中国金代命妇礼服，女真国服命妇左衽窄袖袍与辫发首饰，汉式命妇用花钗冠霞帔大袖礼服，品级随夫，革带绣履，庄重，博物馆级复原，工笔画风格；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Jin dynasty Chinese noblewoman ceremonial robe, Jurchen national dress with left-facing lapel narrow-sleeve robe and braided hair ornaments, Han noblewomen using floral crown and xiapei and wide-sleeve robes, rank following husband, belt and embroidered shoes, solemn, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "旗头",
+        "补子",
+        "凤冠霞帔为主",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Qing headdress",
+        "rank badge",
+        "phoenix crown and xiapei as main",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "女真命妇",
+        "左衽窄袖",
+        "霞帔并列",
+        "辫发"
+      ],
+      "avoid": [
+        "旗头",
+        "补子",
+        "凤冠霞帔混穿",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "jin-f-w",
+      "slug": "jurchen-jin",
+      "era": "金",
+      "years": "1115–1234",
+      "gender": "女",
+      "group": "女真（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "女真女袍、汉式大袖衫并列",
+      "promptZh": "中国金代女性婚服吉服，女真族新娘左衽窄袖长袍，皮靴，织金缘饰，汉女沿宋制大袖衫霞帔并列，本图主体为女真族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级金代服饰复原，工笔重彩",
+      "promptEn": "Jin dynasty Chinese female wedding robe; Jurchen bride in left-facing narrow-sleeve long robe; leather boots; gold-woven trim; Han women following Song large-sleeve robe and xiapei in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "pibo",
+        "red bridal veil",
+        "modern dress"
+      ],
+      "anchors": [
+        "女真女袍",
+        "左衽窄袖",
+        "织金缘饰",
+        "汉制并列"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "yuan-m-co",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "男",
+      "group": "蒙古（并列汉族）",
+      "scene": "朝服",
+      "style": "realistic-gongbi",
+      "form": "朝服、质孙服、汉式朝服",
+      "promptZh": "中国元代男性朝服，质孙服为朝会宴服，上下同色按等级配色，窄袖腰间褶裥，笠帽，宝石玉带，皮靴，薙发梳辫，汉官用宋式朝服，宫廷隆重；本图主体为蒙古质孙朝服，汉式朝服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Yuan dynasty Chinese male court attire, zhisun robe for court banquets, monochrome outfit by rank, narrow sleeves and waist pleats, felt hat, jeweled belt, leather boots, shaved forehead and braid, Han officials in Song-style court robes, court solemnity",
+      "negativeZh": [
+        "网巾",
+        "补子",
+        "齐胸襦裙",
+        "披帛",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wangjin",
+        "mandarin square",
+        "chest-high ruqun",
+        "pibo",
+        "rank feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "质孙服",
+        "上下同色",
+        "窄袖褶裥",
+        "笠帽",
+        "薙发"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "yuan-m-o",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "男",
+      "group": "蒙古（并列汉族）",
+      "scene": "官服/公服",
+      "style": "realistic-gongbi",
+      "form": "质孙服、汉式公服、宝石玉带",
+      "promptZh": "中国元代男性官服，质孙服按等级上下同色，窄袖腰间褶裥，笠帽，宝石玉带，皮靴，蒙古薙发梳辫，汉官公服幞头圆领袍用品色，宫廷宴服制度，庄重华贵，博物馆级复原，写实工笔；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Yuan dynasty Chinese male official robe, zhisun monochrome court robe by rank, narrow sleeves and waist pleats, felt hat, jeweled belt, leather boots, Mongol shaved forehead and braid, Han officials in futou and round-collar robe with rank colors, court banquet system, solemn and sumptuous, museum-grade reconstruction, realistic gongbi",
+      "negativeZh": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank badge",
+        "wushamao",
+        "mamian skirt",
+        "rank hat feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "质孙服",
+        "上下同色",
+        "腰间褶裥",
+        "宝石玉带",
+        "笠帽"
+      ],
+      "avoid": [
+        "补子",
+        "乌纱帽",
+        "马面裙",
+        "顶戴花翎"
+      ]
+    },
+    {
+      "id": "yuan-m-w",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "男",
+      "group": "蒙古（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "realistic-gongbi",
+      "form": "质孙服、蒙古冠、皮靴",
+      "promptZh": "中国元代男性婚服吉服，蒙古族新郎着质孙服一色衣，蒙古冠帽，皮靴腰带，织金锦缎，婚服尚红尚蓝，汉式婚服沿宋制并列，本图主体为蒙古族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级元代服饰复原，工笔画风格",
+      "promptEn": "Yuan dynasty Chinese male wedding robe; Mongol groom in zhisun monochrome robe; Mongol cap; leather boots and belt; gold brocade; red and blue wedding tones; Han-style wedding robe following Song in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "stand collar",
+        "rank badge",
+        "modern suit"
+      ],
+      "anchors": [
+        "质孙服",
+        "蒙古冠帽",
+        "织金锦缎",
+        "汉制并列"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "yuan-f-co",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "女",
+      "group": "蒙古（并列汉族）",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、蒙古女服礼服、姑姑冠礼服",
+      "promptZh": "中国元代女性后妃朝贺礼服，蒙古女服礼服，窄袖长袍用料华贵，罟罟冠姑姑冠高耸为贵族女性标志，珠串宝石耳坠玉佩，敷粉眉形细长，宫廷隆重，博物馆级复原，工笔重彩",
+      "promptEn": "Yuan dynasty Chinese female court audience attire for empresses and consorts, Mongol noblewomen ceremonial robe, narrow-sleeve long robe in luxurious fabric, towering gugu crown as noble marker, pearl strands jewels earrings and jade pendants, face powder and thin eyebrows, court solemnity, museum-grade reconstruction",
+      "negativeZh": [
+        "补子",
+        "顶戴花翎",
+        "披帛",
+        "缠足",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "mandarin square",
+        "rank feathers",
+        "pibo",
+        "bound feet",
+        "Qing headdress",
+        "modern dress"
+      ],
+      "anchors": [
+        "姑姑冠",
+        "窄袖长袍",
+        "珠串宝石",
+        "敷粉细眉"
+      ],
+      "avoid": [
+        "马面裙",
+        "凤冠霞帔",
+        "旗头",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "yuan-f-o",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "女",
+      "group": "蒙古（并列汉族）",
+      "scene": "官服/公服",
+      "style": "realistic-gongbi",
+      "form": "命妇礼服、罟罟冠、质孙袍",
+      "promptZh": "中国元代命妇礼服，蒙古命妇罟罟冠高耸，质孙袍上下同色按等级，窄袖，宝石玉带皮靴，汉式命妇霞帔大袖礼服，薙发辫发，庄重华贵，博物馆级复原，写实工笔；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Yuan dynasty Chinese noblewoman ceremonial robe, Mongol noblewomen with tall gugu headdress, zhisun robe monochrome by rank, narrow sleeves, jeweled belt and boots, Han noblewomen in xiapei and wide-sleeve robes, shaved forehead and braid, solemn and sumptuous, museum-grade reconstruction, realistic gongbi",
+      "negativeZh": [
+        "旗头",
+        "补子",
+        "凤冠霞帔为主",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Qing headdress",
+        "rank badge",
+        "phoenix crown and xiapei as main",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "罟罟冠",
+        "质孙袍",
+        "上下同色",
+        "宝石玉带"
+      ],
+      "avoid": [
+        "旗头",
+        "补子",
+        "凤冠霞帔混穿",
+        "现代礼服"
+      ]
+    },
+    {
+      "id": "yuan-f-w",
+      "slug": "yuan",
+      "era": "元",
+      "years": "1271–1368",
+      "gender": "女",
+      "group": "蒙古（并列汉族）",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "姑姑冠、蒙古长袍、汉式霞帔并列",
+      "promptZh": "中国元代女性婚服吉服，蒙古族新娘戴姑姑冠高冠，着织金蒙古长袍，皮靴，婚服织金锦缎鲜艳喜庆，汉女沿宋制大袖衫霞帔并列，本图主体为蒙古族婚服，汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级元代服饰复原，工笔重彩",
+      "promptEn": "Yuan dynasty Chinese female wedding robe; Mongol bride with tall gugu headdress; gold-woven Mongol long robe; leather boots; vivid brocade festive tone; Han women following Song large-sleeve robe and xiapei in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "凤冠霞帔",
+        "马面裙",
+        "齐胸襦裙",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "Ming phoenix crown",
+        "mamian skirt",
+        "chest-high ruqun",
+        "pibo",
+        "red bridal veil",
+        "modern dress"
+      ],
+      "anchors": [
+        "姑姑冠",
+        "蒙古长袍",
+        "织金锦缎",
+        "汉制并列"
+      ],
+      "avoid": [
+        "凤冠霞帔",
+        "大红盖头",
+        "旗头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "ming-m-co",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、冕服、补服",
+      "promptZh": "中国明代男性朝服，朝服梁冠赤罗衣白纱中单与公服补服分制，五品以上朝会着朝服，乌纱帽，补子分文武品级文官禽武官兽，网巾束发为明代标志，玉带笏板靴，帝王冕服十二章纹，庄重威严，博物馆级明代服饰复原，工笔画风格",
+      "promptEn": "Ming dynasty Chinese male court attire, liangguan crown and crimson court robe distinct from gongfu and bufu, officials above fifth rank in court robe, wushamao hat, rank badges birds for civil beasts for military, wangjin hair net as Ming hallmark, jade belt ivory tablet and boots, imperial mianfu with twelve emblems, solemn majestic, museum-grade reconstruction",
+      "negativeZh": [
+        "马蹄袖",
+        "披帛",
+        "胡服",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "horseshoe cuffs",
+        "pibo",
+        "nomadic costume",
+        "futou",
+        "Qing headdress",
+        "rank hat feathers",
+        "modern suit"
+      ],
+      "anchors": [
+        "梁冠赤罗衣",
+        "补服",
+        "乌纱帽",
+        "网巾",
+        "玉带笏板"
+      ],
+      "avoid": [
+        "幞头",
+        "旗头",
+        "顶戴花翎",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "ming-m-o",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "补服、乌纱帽、文禽武兽补子",
+      "promptZh": "中国明代男性官服，补服制度，乌纱帽，网巾束发，圆领补服胸背补子文禽武兽分品级，文官仙鹤锦鸡孔雀武官狮子虎豹熊罴，玉带金带角带按品，笏板皂靴，庄重威严，博物馆级复原，工笔画风格",
+      "promptEn": "Ming dynasty Chinese male official robe, bufu rank badge system, wushamao hat, wangjin hair net, round-collar robe with chest and back badges showing birds for civil and beasts for military, cranes and pheasants and peacocks for civil and lions and tigers and leopards and bears for military, jade and gold and horn belts by rank, tablet and black boots, solemn and imposing, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "顶戴花翎",
+        "朝珠",
+        "马面裙",
+        "旗头",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "rank hat feathers",
+        "court beads",
+        "mamian skirt",
+        "Qing headdress",
+        "modern suit"
+      ],
+      "anchors": [
+        "补服",
+        "文禽武兽",
+        "乌纱帽",
+        "网巾",
+        "玉带"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "朝珠",
+        "幞头",
+        "马面裙"
+      ]
+    },
+    {
+      "id": "ming-m-w",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "大红圆领袍、簪花、乌纱帽",
+      "promptZh": "中国明代男性婚服吉服，新郎着大红圆领袍吉服，乌纱帽簪花，网巾束发，玉带靴，喜庆迎亲，明代婚服尚大红，与新娘凤冠霞帔相配，博物馆级明代服饰复原，工笔画风格",
+      "promptEn": "Ming dynasty Chinese male wedding robe; groom in bright red round-collar auspicious robe; wushamao cap with pinned flower; wangjin hair net; jade belt and boots; joyous wedding procession; bright red wedding tone; paired with bride in phoenix crown and xiapei; museum-grade reconstruction",
+      "negativeZh": [
+        "幞头",
+        "旗头",
+        "顶戴花翎",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "futou",
+        "Qing headdress",
+        "rank hat feathers",
+        "horseshoe cuffs",
+        "chest-high ruqun",
+        "modern suit"
+      ],
+      "anchors": [
+        "大红吉服",
+        "圆领袍",
+        "乌纱帽簪花",
+        "网巾"
+      ],
+      "avoid": [
+        "幞头",
+        "旗头",
+        "顶戴花翎",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "ming-f-co",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、翟衣、大衫霞帔",
+      "promptZh": "中国明代女性后妃朝贺礼服，皇后翟衣为最高礼服，命妇大衫霞帔按品级分等，凤冠簪钗霞帔坠子玉佩绣履，高髻戴凤冠，敷粉胭脂樱桃小口，纹样有品级规定，庄重华丽，博物馆级复原，工笔重彩",
+      "promptEn": "Ming dynasty Chinese female court audience attire for empresses and consorts, empress diyi as highest ceremonial robe, rank-based dashan and xiapei for noblewomen, phoenix crown and hairpins, xiapei pendant jade pendants and embroidered shoes, tall bun with phoenix crown, face powder rouge and cherry lips, rank-regulated patterns, solemn luxurious, museum-grade reconstruction",
+      "negativeZh": [
+        "幞头",
+        "顶戴花翎",
+        "唐妆花钿",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "futou",
+        "rank hat feathers",
+        "Tang huadian",
+        "Qing headdress",
+        "horseshoe cuffs",
+        "modern dress"
+      ],
+      "anchors": [
+        "翟衣",
+        "大衫霞帔",
+        "凤冠",
+        "樱桃小口"
+      ],
+      "avoid": [
+        "齐胸襦裙",
+        "披帛",
+        "旗头",
+        "花盆底"
+      ]
+    },
+    {
+      "id": "ming-f-o",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "gongbi-heavy",
+      "form": "命妇补服、霞帔、凤冠",
+      "promptZh": "中国明代命妇礼服，命妇补服圆领大袖衫绣文禽补子按品级，大衫霞帔，霞帔坠子按品，凤冠花钗，鬏髻高髻，玉佩绣履，庄重华丽，博物馆级复原，工笔重彩",
+      "promptEn": "Ming dynasty Chinese noblewoman ceremonial robe, noblewoman bufu with round-collar wide-sleeve shirt embroidered with civil bird badges by rank, dashan robe and xiapei, xiapei pendants by rank, phoenix crown and floral hairpins, high jiu bun, jade pendants and embroidered shoes, solemn and sumptuous, museum-grade reconstruction, heavy gongbi",
+      "negativeZh": [
+        "顶戴花翎",
+        "朝珠",
+        "旗头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "rank hat feathers",
+        "court beads",
+        "Qing headdress",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "命妇补服",
+        "霞帔",
+        "凤冠",
+        "文禽补子",
+        "鬏髻"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "朝珠",
+        "旗头",
+        "花盆底"
+      ]
+    },
+    {
+      "id": "ming-f-w",
+      "slug": "ming",
+      "era": "明",
+      "years": "1368–1644",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "凤冠霞帔、大红大袖衫、红盖头",
+      "promptZh": "中国明代女性婚服吉服，新娘凤冠霞帔，大红圆领大袖衫，红盖头覆面，霞帔坠子玉佩绣履，高髻凤冠，敷粉胭脂樱桃小口，明制婚服大红喜庆，凤冠霞帔为明代婚服标志，博物馆级复原，工笔重彩",
+      "promptEn": "Ming dynasty Chinese female wedding robe; bride in phoenix crown and xiapei; bright red round-collar large-sleeve robe; red veil over face; xiapei pendant and jade ornaments; embroidered shoes; tall bun with phoenix crown; white powder and rouge; bright red festive Ming wedding; museum-grade reconstruction",
+      "negativeZh": [
+        "幞头",
+        "旗头",
+        "顶戴花翎",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "futou",
+        "Qing headdress",
+        "rank hat feathers",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "凤冠霞帔",
+        "大红吉服",
+        "红盖头",
+        "霞帔坠子"
+      ],
+      "avoid": [
+        "幞头",
+        "旗头",
+        "顶戴花翎",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "qing-m-co",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "男",
+      "group": "满族",
+      "scene": "朝服",
+      "style": "gongbi",
+      "form": "朝服、朝袍、补服",
+      "promptZh": "中国清代男性朝服，朝袍与补服，顶戴花翎按品级，朝珠悬挂胸前，马蹄箭袖，披领，剃发蓄辫前剃后梳，官靴，清代宫廷朝服制度，庄重威严，博物馆级复原，工笔画风格",
+      "promptEn": "Qing dynasty Chinese male court attire, court robe and bufu, rank hat with peacock feather, court beads hanging on chest, horseshoe cuff sleeves, collar cape, shaved forehead with queue braid, official boots, Qing court costume system, solemn majestic, museum-grade reconstruction",
+      "negativeZh": [
+        "马面裙",
+        "披帛",
+        "明式补服",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "mamian skirt",
+        "pibo",
+        "Ming-style bufu",
+        "wushamao",
+        "wangjin",
+        "futou",
+        "modern suit"
+      ],
+      "anchors": [
+        "朝袍",
+        "补服",
+        "顶戴花翎",
+        "朝珠",
+        "马蹄袖",
+        "剃发辫"
+      ],
+      "avoid": [
+        "幞头",
+        "乌纱帽",
+        "网巾",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "qing-m-o",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "男",
+      "group": "满族",
+      "scene": "官服/公服",
+      "style": "gongbi",
+      "form": "补服、朝袍、顶戴花翎、朝珠",
+      "promptZh": "中国清代男性官服，补服朝袍，顶戴按品红宝石珊瑚蓝宝石，花翎一眼双眼三眼，朝珠东珠珊瑚按品，胸前补子文禽武兽，马蹄箭袖，披领，剃发蓄辫，朝带官靴，庄重威严，博物馆级复原，工笔画风格",
+      "promptEn": "Qing dynasty Chinese male official robe, bufu and court robe, rank hat with ruby and coral and sapphire buttons, peacock feathers with one two or three eyes, court beads of eastern pearls or coral by rank, chest badge with birds for civil and beasts for military, horseshoe cuff sleeves, cantle collar, shaved forehead with queue braid, court belt and official boots, solemn and imposing, museum-grade reconstruction, gongbi style",
+      "negativeZh": [
+        "乌纱帽",
+        "网巾",
+        "马面裙",
+        "明式补服",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "wushamao",
+        "wangjin",
+        "mamian skirt",
+        "Ming-style bufu",
+        "modern suit"
+      ],
+      "anchors": [
+        "补服",
+        "顶戴花翎",
+        "朝珠",
+        "文禽武兽",
+        "马蹄袖"
+      ],
+      "avoid": [
+        "乌纱帽",
+        "网巾",
+        "幞头",
+        "明式补服"
+      ]
+    },
+    {
+      "id": "qing-m-w",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "男",
+      "group": "满族",
+      "scene": "婚服/吉服",
+      "style": "gongbi",
+      "form": "长袍马褂、顶戴花翎、朝珠",
+      "promptZh": "中国清代男性婚服吉服，新郎着红色长袍马褂吉服，顶戴花翎，朝珠，马蹄袖，剃发蓄辫前剃后梳，官靴，满族婚礼喜庆庄重，汉式婚服并列，博物馆级清代服饰复原，工笔画风格",
+      "promptEn": "Qing dynasty Chinese male wedding robe; groom in red long robe and mandarin jacket; rank hat with peacock feather; court beads; horseshoe cuffs; shaved forehead with queue braid; official boots; Manchu wedding solemnity; museum-grade reconstruction",
+      "negativeZh": [
+        "马面裙",
+        "披帛",
+        "乌纱帽",
+        "现代西装"
+      ],
+      "negativeEn": [
+        "futou",
+        "wushamao",
+        "wangjin",
+        "mamian skirt",
+        "chest-high ruqun",
+        "pibo",
+        "modern suit"
+      ],
+      "anchors": [
+        "长袍马褂",
+        "顶戴花翎",
+        "朝珠马蹄袖",
+        "剃发辫"
+      ],
+      "avoid": [
+        "幞头",
+        "乌纱帽",
+        "网巾",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "qing-f-co",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "女",
+      "group": "满汉双轨",
+      "scene": "朝服",
+      "style": "gongbi-heavy",
+      "form": "后妃朝贺礼服、清朝服、旗装礼服",
+      "promptZh": "中国清代女性后妃朝贺礼服，清朝服为满族后妃朝袍，立领宽大直筒，旗头两把头大拉翅，朝珠，一耳三钳，花盆底鞋，汉族命妇保留霞帔明式袄裙，面部妆容素净，满汉双轨，博物馆级复原，工笔重彩；本图主体为满族后妃朝服，汉式礼服仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Qing dynasty Chinese female court audience attire for empresses and consorts, Manchu court robe, stand-collar wide straight cut, two-handle and large-wing flag headdress, court beads, three earrings per ear, flowerpot sole shoes, Han noblewomen keeping xiapei and Ming-style aoqun, plain makeup, Manchu-Han dual system, museum-grade reconstruction",
+      "negativeZh": [
+        "披帛",
+        "凤冠霞帔",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "pibo",
+        "Ming phoenix crown",
+        "futou",
+        "wushamao",
+        "wangjin",
+        "modern dress"
+      ],
+      "anchors": [
+        "清朝服",
+        "旗装",
+        "两把头大拉翅",
+        "一耳三钳",
+        "朝珠"
+      ],
+      "avoid": [
+        "幞头",
+        "乌纱帽",
+        "网巾",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "qing-f-o",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "女",
+      "group": "满汉双轨",
+      "scene": "官服/公服",
+      "style": "gongbi-heavy",
+      "form": "命妇朝服、命妇补服、朝冠朝珠",
+      "promptZh": "中国清代命妇礼服，命妇朝服与补服，朝冠顶戴按夫品，花翎，朝珠，补子绣文禽按品，立领旗装，两把头大拉翅，一耳三钳，花盆底鞋，汉族命妇保留明式霞帔袄裙，庄重华贵，博物馆级复原，工笔重彩；本图主体为该朝代主体族群服饰，汉式服饰仅作制度并列说明，不与主体服饰混穿于同一人物",
+      "promptEn": "Qing dynasty Chinese noblewoman ceremonial robe, noblewoman court robe and bufu, court hat buttons by husband rank, peacock feathers, court beads, badges embroidered with civil birds by rank, stand-collar qizhuang, two-handle and large-wing headdress, three earrings per ear, flowerpot sole shoes, Han noblewomen keeping Ming-style xiapei and aoqun, solemn and sumptuous, museum-grade reconstruction, heavy gongbi",
+      "negativeZh": [
+        "凤冠为主",
+        "明式补服为主",
+        "披帛",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "phoenix crown as main",
+        "Ming-style bufu as main",
+        "pibo",
+        "modern dress",
+        "modern sneakers",
+        "zipper and plastic buttons",
+        "synthetic polyester fabric"
+      ],
+      "anchors": [
+        "命妇朝服",
+        "补服",
+        "朝冠顶戴",
+        "朝珠",
+        "一耳三钳"
+      ],
+      "avoid": [
+        "凤冠霞帔混穿",
+        "乌纱帽",
+        "网巾",
+        "明式补服"
+      ]
+    },
+    {
+      "id": "qing-f-w",
+      "slug": "qing",
+      "era": "清",
+      "years": "1636–1912",
+      "gender": "女",
+      "group": "满汉双轨",
+      "scene": "婚服/吉服",
+      "style": "gongbi-heavy",
+      "form": "龙凤褂、旗头大拉翅、一耳三钳",
+      "promptZh": "中国清代女性婚服吉服，满族新娘着龙凤褂，红色吉服绣龙凤呈祥，旗头两把头大拉翅，一耳三钳，花盆底鞋，朝珠，喜庆华丽，汉女凤冠霞帔明制并列，本图主体为满族婚服汉式仅作制度并列说明不与主体服饰混穿于同一人物，博物馆级清代服饰复原，工笔重彩",
+      "promptEn": "Qing dynasty Chinese female wedding robe; Manchu bride in dragon phoenix gua; red auspicious robe embroidered with dragon and phoenix; two-handle and large-wing flag headdress; three earrings per ear; flowerpot sole shoes; court beads; Han women keeping phoenix crown and xiapei in parallel; museum-grade reconstruction",
+      "negativeZh": [
+        "披帛",
+        "齐胸襦裙",
+        "幞头",
+        "现代礼服"
+      ],
+      "negativeEn": [
+        "futou",
+        "wushamao",
+        "wangjin",
+        "chest-high ruqun",
+        "pibo",
+        "modern dress"
+      ],
+      "anchors": [
+        "龙凤褂",
+        "旗头大拉翅",
+        "一耳三钳",
+        "花盆底"
+      ],
+      "avoid": [
+        "幞头",
+        "乌纱帽",
+        "网巾",
+        "齐胸襦裙"
+      ]
+    },
+    {
+      "id": "mg-m-co",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "photo-realistic",
+      "form": "西式大礼服、中山装、长衫马褂",
+      "promptZh": "中国民国男性朝服，西式大礼服燕尾服与中山装立领四袋为正式礼服，长衫马褂作为传统礼服，礼帽领带怀表皮鞋手杖，剪辫后短发西装油头，中西合璧，博物馆级复原，写实摄影风格",
+      "promptEn": "Republic of China male court attire, western full-dress tailcoat and Sun Yat-sen suit with stand collar and four pockets as formal wear, long gown and mandarin jacket as traditional formal dress, bowler hat tie pocket watch leather shoes cane, short hair after queue cutting, East-West fusion, museum-grade reconstruction, realistic photography",
+      "negativeZh": [
+        "清代顶戴花翎",
+        "古代深衣",
+        "现代休闲T恤",
+        "运动鞋"
+      ],
+      "negativeEn": [
+        "Qing rank hat",
+        "queue braid",
+        "horseshoe cuffs",
+        "ancient shenyi",
+        "modern casual t-shirt",
+        "sneakers"
+      ],
+      "anchors": [
+        "西式大礼服",
+        "中山装",
+        "礼帽怀表",
+        "短发"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "辫发",
+        "马蹄袖"
+      ]
+    },
+    {
+      "id": "republic-m-o",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "photo-realistic",
+      "form": "文官礼服、中山装、勋章绶带",
+      "promptZh": "中国民国男性文官礼服，文官礼服燕尾服与常礼服，中山装立领四袋，勋章与绶带按勋位，礼帽白手套皮鞋手杖，剪辫后短发，中西合璧，庄重，写实摄影风格",
+      "promptEn": "Republic of China male civil official ceremonial attire, civil servant dress coat and morning dress, Sun Yat-sen suit with stand collar and four pockets, medals and ribbons by order of merit, top hat white gloves leather shoes and cane, short hair after queue cutting, East-West fusion, solemn, realistic photography",
+      "negativeZh": [
+        "顶戴花翎",
+        "朝珠",
+        "辫发",
+        "马蹄袖",
+        "现代休闲装"
+      ],
+      "negativeEn": [
+        "Qing rank hat",
+        "court beads",
+        "queue braid",
+        "horseshoe cuffs",
+        "modern casual wear"
+      ],
+      "anchors": [
+        "文官礼服",
+        "中山装",
+        "勋章绶带",
+        "礼帽",
+        "短发"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "朝珠",
+        "辫发",
+        "马蹄袖"
+      ]
+    },
+    {
+      "id": "mg-m-w",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "男",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "photo-realistic",
+      "form": "西装、长衫马褂、中山装",
+      "promptZh": "中国民国男性婚服吉服，西式婚礼新郎着西装礼服，中式婚礼着长衫马褂或中山装，中西并行，礼帽皮鞋，喜庆庄重，民国婚俗新旧并存，写实摄影风格，博物馆级民国服饰复原",
+      "promptEn": "Republic of China Chinese male wedding attire; Western-style groom in suit; Chinese-style groom in long gown and mandarin jacket or Sun Yat-sen suit; dual Western and Chinese systems; formal hat and leather shoes; joyous and dignified; old and new customs coexisting; photo-realistic reconstruction",
+      "negativeZh": [
+        "顶戴花翎",
+        "旗头大拉翅",
+        "长辫",
+        "铠甲"
+      ],
+      "negativeEn": [
+        "rank hat feathers",
+        "Qing headdress",
+        "queue braid",
+        "armor",
+        "chest-high ruqun",
+        "modern casual wear"
+      ],
+      "anchors": [
+        "西式西装",
+        "长衫马褂",
+        "中山装",
+        "中西并行"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "旗头",
+        "长辫",
+        "花盆底"
+      ]
+    },
+    {
+      "id": "mg-f-co",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "朝服",
+      "style": "photo-realistic",
+      "form": "西式女礼服、改良旗袍、婚纱",
+      "promptZh": "中国民国女性朝服，西式女礼服晚礼服与婚纱，改良旗袍收腰开衩丝绒绸缎，珍珠项链耳环高跟鞋手包，烫发柳叶眉红唇西式妆容，中西合璧，博物馆级复原，写实摄影风格",
+      "promptEn": "Republic of China female court attire, western evening dress and wedding dress, improved qipao with fitted waist and side slits in velvet and silk, pearl necklace earrings high heels and clutch, permed hair willow brows red lips, western makeup, East-West fusion, museum-grade reconstruction, realistic photography",
+      "negativeZh": [
+        "清代旗头大拉翅",
+        "花盆底鞋",
+        "缠足弓鞋",
+        "明代凤冠霞帔",
+        "唐宋襦裙",
+        "现代晚礼服"
+      ],
+      "negativeEn": [
+        "Qing flag headdress",
+        "flowerpot shoes",
+        "bound feet",
+        "Ming phoenix crown",
+        "Tang Song ruqun",
+        "modern evening gown"
+      ],
+      "anchors": [
+        "西式女礼服",
+        "改良旗袍",
+        "烫发珍珠",
+        "高跟鞋"
+      ],
+      "avoid": [
+        "旗头",
+        "花盆底",
+        "凤冠霞帔"
+      ]
+    },
+    {
+      "id": "republic-f-o",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "官服/公服",
+      "style": "photo-realistic",
+      "form": "女性文职礼服、改良旗袍、勋章绶带",
+      "promptZh": "中国民国女性文职礼服，文官女眷礼服，改良旗袍立领长衫，勋章绶带按勋位，手表手套皮鞋，短发烫发，中西合璧，端庄清雅，写实摄影风格",
+      "promptEn": "Republic of China female civil service ceremonial attire, civil officials female relatives in modified qipao and long gown with stand collar, medals and ribbons by order of merit, watch gloves and leather shoes, short bob or permed hair, East-West fusion, dignified and refined, realistic photography",
+      "negativeZh": [
+        "顶戴花翎",
+        "朝珠",
+        "旗头大拉翅",
+        "花盆底",
+        "现代休闲装"
+      ],
+      "negativeEn": [
+        "Qing rank hat",
+        "court beads",
+        "large-wing flag headdress",
+        "flowerpot shoes",
+        "modern casual wear"
+      ],
+      "anchors": [
+        "女性文职礼服",
+        "改良旗袍",
+        "勋章绶带",
+        "短发"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "朝珠",
+        "旗头",
+        "花盆底"
+      ]
+    },
+    {
+      "id": "mg-f-w",
+      "slug": "republic",
+      "era": "民国",
+      "years": "1912–1949",
+      "gender": "女",
+      "group": "汉族",
+      "scene": "婚服/吉服",
+      "style": "photo-realistic",
+      "form": "西式婚纱、秀禾服、凤冠霞帔",
+      "promptZh": "中国民国女性婚服吉服，西式婚礼新娘着白色婚纱头纱，中式婚礼着秀禾服或凤冠霞帔，中西并行，珍珠项链手套，喜庆典雅，民国婚俗新旧并存，写实摄影风格，博物馆级民国服饰复原",
+      "promptEn": "Republic of China Chinese female wedding attire; Western-style bride in white wedding gown and veil; Chinese-style bride in xiuhefu or phoenix crown and xiapei; dual Western and Chinese systems; pearl necklace and gloves; joyous and elegant; old and new customs coexisting; photo-realistic reconstruction",
+      "negativeZh": [
+        "顶戴花翎",
+        "旗头大拉翅",
+        "裹脚弓鞋",
+        "现代休闲装"
+      ],
+      "negativeEn": [
+        "rank hat feathers",
+        "Qing headdress",
+        "bound feet lotus shoes",
+        "flowerpot shoes",
+        "chest-high ruqun",
+        "modern casual wear"
+      ],
+      "anchors": [
+        "西式婚纱",
+        "秀禾服",
+        "凤冠霞帔",
+        "中西并行"
+      ],
+      "avoid": [
+        "顶戴花翎",
+        "旗头",
+        "裹脚弓鞋",
+        "花盆底"
       ]
     }
   ]
