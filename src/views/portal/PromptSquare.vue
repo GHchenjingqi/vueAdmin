@@ -8,6 +8,8 @@
       <el-button type="primary" :icon="EditPen" class="square-hero-btn" @click="goPublish">{{ t('portal.navPublish') }}</el-button>
     </div>
 
+    <PromptComposer />
+
     <div class="square-toolbar">
       <div class="category-pills">
         <button type="button" class="pill" :class="{ active: activeCategory === '' }" @click="selectCategory('')">
@@ -57,6 +59,7 @@ import { portalApi, type PortalCategory, type PortalPrompt } from '@/api'
 import { useI18n } from '@/i18n'
 import { getErrorMessage } from '@/utils/error'
 import PromptCard from './components/PromptCard.vue'
+import PromptComposer from './components/PromptComposer.vue'
 
 const { t } = useI18n()
 const route = useRoute()
