@@ -73,6 +73,10 @@
             <el-icon><Brush /></el-icon>
             <span>{{ t('portal.navStyles') }}</span>
           </router-link>
+          <router-link to="/portal/prompt-library" class="side-nav-item">
+            <el-icon><Collection /></el-icon>
+            <span>{{ t('portal.navPromptLibrary') }}</span>
+          </router-link>
           <router-link to="/portal/publish" class="side-nav-item">
             <el-icon><EditPen /></el-icon>
             <span>{{ t('portal.navPublish') }}</span>
@@ -112,7 +116,22 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, Search, MagicStick, Compass, Picture, Files, Avatar, EditPen, Document, Star, Setting, Tickets, Brush } from '@element-plus/icons-vue'
+import {
+  ArrowDown,
+  Search,
+  MagicStick,
+  Compass,
+  Picture,
+  Files,
+  Avatar,
+  EditPen,
+  Document,
+  Star,
+  Setting,
+  Tickets,
+  Brush,
+  Collection,
+} from '@element-plus/icons-vue'
 import { authApi } from '@/api'
 import { useUserStore } from '@/stores'
 import { useI18n } from '@/i18n'

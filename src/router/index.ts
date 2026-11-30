@@ -91,6 +91,12 @@ const routes = [
         meta: { title: '风格库' },
       },
       {
+        path: 'prompt-library',
+        name: 'PortalPromptLibrary',
+        component: () => import('@/views/portal/PromptLibrary.vue'),
+        meta: { title: '提示词素材库' },
+      },
+      {
         path: 'prompts/:id',
         name: 'PortalPromptDetail',
         component: () => import('@/views/portal/PromptDetail.vue'),

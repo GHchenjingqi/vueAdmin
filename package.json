@@ -9,6 +9,7 @@
     "sync:cloud-data": "node scripts/sync-cloud-data.mjs",
     "build:costume-data": "node scripts/build-costume-data.mjs",
     "build:style-data": "node scripts/build-style-data.mjs",
+    "build:prompt-library-data": "node scripts/build-prompt-library-data.mjs",
     "stop": "powershell -NoProfile -Command \"Get-Process -Id ((Get-NetTCPConnection -LocalPort 5173 -ErrorAction SilentlyContinue).OwningProcess) -ErrorAction SilentlyContinue | Stop-Process -Force\"",
     "dev": "cd server && npm run dev",
     "build": "vite build",
