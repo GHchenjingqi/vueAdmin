@@ -90,7 +90,12 @@
           <span class="tag scene">{{ item.gender }} · {{ item.scene }}</span>
           <span class="tag years">{{ item.years }}</span>
         </div>
-        <div class="costume-form">{{ item.form }}</div>
+        <div class="costume-form">
+          {{ item.form }}
+          <el-tooltip v-if="genderNote(item)" :content="t(genderNote(item))" placement="top">
+            <span class="cross-dress-badge">{{ t('portal.costumeCrossDressBadge') }}</span>
+          </el-tooltip>
+        </div>
         <div class="costume-block">
           <div class="costume-label">{{ t('portal.costumePositive') }}</div>
           <div class="costume-prompt">{{ isEn ? item.promptEn : item.promptZh }}</div>
@@ -160,6 +165,11 @@ import { useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const isEn = computed(() => locale.value === 'en-US')
+const genderNote = (item: CostumePromptEntry): string => {
+  if (item.gender === '女' && item.form.includes('男装')) return 'portal.costumeCrossDressTip'
+  if (item.gender === '男' && item.form.includes('女真')) return 'portal.costumeJurchenTip'
+  return ''
+}
 
 const tab = ref<'table' | 'prompts'>('prompts')
 const era = ref('')
@@ -389,6 +399,19 @@ const copyPrompt = async (item: CostumePromptEntry, mode: 'current' | 'zh' | 'en
   font-weight: 600;
   color: var(--ink);
   margin-bottom: 12px;
+}
+.cross-dress-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+  cursor: help;
 }
 .costume-label {
   display: flex;
