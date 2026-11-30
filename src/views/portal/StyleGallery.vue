@@ -102,7 +102,7 @@
           <el-button size="small" @click="copyText(item, 'zh')">{{ t('portal.styleCopyZh') }}</el-button>
           <el-button size="small" @click="copyText(item, 'en')">{{ t('portal.styleCopyEn') }}</el-button>
           <el-button size="small" @click="copyText(item, 'negative')">{{ t('portal.styleCopyNegative') }}</el-button>
-          <el-button size="small" type="primary" plain @click="copyText(item, 'all')">{{ t('portal.styleCopyAll') }}</el-button>
+          <el-button size="small" class="copy-all-btn" @click="copyText(item, 'all')">{{ t('portal.styleCopyAll') }}</el-button>
         </div>
       </article>
       <div v-if="!visibleStyles.length" class="style-empty">
@@ -434,6 +434,17 @@ const methodLines = computed(() => [t('portal.styleMethodLine1'), t('portal.styl
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 14px;
+}
+.style-actions :deep(.copy-all-btn) {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.style-actions :deep(.copy-all-btn):hover,
+.style-actions :deep(.copy-all-btn):focus {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
 }
 .style-empty {
   grid-column: 1 / -1;
