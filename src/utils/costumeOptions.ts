@@ -20,14 +20,14 @@ export const costumeCascaderOptions: CostumeCascaderNode[] = (() => {
       genderNode = { value: entry.gender, label: entry.gender, children: [] }
       eraNode.children!.push(genderNode)
     }
-    genderNode.children!.push({ value: entry.id, label: entry.scene })
+    genderNode.children!.push({ value: entry.id, label: entry.season ? `${entry.scene}·${entry.season}` : entry.scene })
   }
   return [...result.values()]
 })()
 
-/** 由 costumeKey 反查可读标签，如「唐 · 男 · 礼服」；无效值返回空串 */
+/** 由 costumeKey 反查可读标签，如「唐 · 男 · 常服·夏」；无效值返回空串 */
 export const costumeKeyLabel = (key: string | null | undefined): string => {
   if (!key) return ''
   const entry = costumeData.prompts.find((item) => item.id === key)
-  return entry ? `${entry.era} · ${entry.gender} · ${entry.scene}` : ''
+  return entry ? `${entry.era} · ${entry.gender} · ${entry.scene}${entry.season ? `·${entry.season}` : ''}` : ''
 }

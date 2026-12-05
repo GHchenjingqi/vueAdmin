@@ -33,7 +33,7 @@ function parseCsv(text) {
 const { header: csvHeader, rows: csvRows } = parseCsv(fs.readFileSync(csvFile, 'utf8'))
 const raw = JSON.parse(fs.readFileSync(jsonFile, 'utf8'))
 
-const expectedHeader = ['朝代', '年代', '性别', '场合', '代表形制', '形制细节', '配饰', '妆容发式']
+const expectedHeader = ['朝代', '年代', '性别', '场合', '代表形制', '形制细节', '配饰', '妆容发式', '季节']
 if (csvHeader.join('|') !== expectedHeader.join('|')) throw new Error(`CSV 表头不符：${csvHeader.join(',')}`)
 if (!Array.isArray(raw.entries) || raw.entries.length !== csvRows.length) {
   throw new Error(`CSV ${csvRows.length} 行与 JSON ${raw.entries?.length} 条数量不一致`)
@@ -48,6 +48,7 @@ const forms = csvRows.map((row) => ({
   detail: row['形制细节'],
   accessories: row['配饰'],
   makeup: row['妆容发式'],
+  season: row['季节'],
 }))
 
 const prompts = raw.entries.map((entry) => ({
@@ -67,9 +68,10 @@ const prompts = raw.entries.map((entry) => ({
   anchors: [...entry.anchors],
   avoid: [...entry.avoid],
   seasonal: Boolean(entry.seasonal),
+  season: entry.season || '',
 }))
 
-const combos = (items) => items.map((item) => `${item.era}|${item.gender}|${item.scene}`).sort()
+const combos = (items) => items.map((item) => `${item.era}|${item.gender}|${item.scene}|${item.season}`).sort()
 const formCombos = combos(forms)
 const promptCombos = combos(prompts)
 if (formCombos.join('\n') !== promptCombos.join('\n')) throw new Error('CSV 与 JSON 的 朝代|性别|场合 组合不一致，无法一一对应')
@@ -88,6 +90,7 @@ export interface CostumeFormRow {
   detail: string
   accessories: string
   makeup: string
+  season: string
 }
 
 export interface CostumePromptEntry {
@@ -107,6 +110,7 @@ export interface CostumePromptEntry {
   anchors: string[]
   avoid: string[]
   seasonal: boolean
+  season: string
 }
 
 export interface CostumeTermMap {

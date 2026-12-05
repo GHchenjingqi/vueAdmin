@@ -52,11 +52,10 @@
           </el-select>
         </div>
         <div class="filter-block">
-          <label>{{ t('portal.costumeSeasonal') }}</label>
-          <el-select v-model="seasonal" style="width: 120px">
+          <label>{{ t('portal.costumeSeason') }}</label>
+          <el-select v-model="season" style="width: 120px">
             <el-option :label="t('portal.allCategories')" value="" />
-            <el-option :label="t('portal.costumeSeasonalYes')" value="yes" />
-            <el-option :label="t('portal.costumeSeasonalNo')" value="no" />
+            <el-option v-for="option in seasonOptions" :key="option.value" :label="t(option.labelKey)" :value="option.value" />
           </el-select>
         </div>
         <div class="filter-block filter-search">
@@ -81,6 +80,7 @@
         <el-table-column prop="years" :label="t('portal.costumeYears')" width="140" />
         <el-table-column prop="gender" :label="t('portal.costumeGender')" width="68" />
         <el-table-column prop="scene" :label="t('portal.costumeScene')" width="76" />
+        <el-table-column prop="season" :label="t('portal.costumeSeason')" width="70" />
         <el-table-column prop="form" :label="t('portal.costumeForm')" min-width="150" />
         <el-table-column prop="detail" :label="t('portal.costumeDetail')" min-width="280" />
         <el-table-column prop="accessories" :label="t('portal.costumeAccessories')" min-width="220" />
@@ -97,7 +97,7 @@
           <span class="tag era">{{ item.era }}</span>
           <span class="tag scene">{{ item.gender }} · {{ item.scene }}</span>
           <span class="tag years">{{ item.years }}</span>
-          <span v-if="item.seasonal" class="tag seasonal">{{ t('portal.costumeSeasonalTag') }}</span>
+          <span v-if="item.season" class="tag season">{{ seasonLabel(item.season) }}</span>
         </div>
         <div class="costume-form">
           {{ item.form }}
@@ -189,11 +189,22 @@ const genderNote = (item: CostumePromptEntry): string => {
   return ''
 }
 
+const seasonOptions = [
+  { value: '春', labelKey: 'portal.costumeSeasonSpring' },
+  { value: '夏', labelKey: 'portal.costumeSeasonSummer' },
+  { value: '秋', labelKey: 'portal.costumeSeasonAutumn' },
+  { value: '冬', labelKey: 'portal.costumeSeasonWinter' },
+] as const
+const seasonLabel = (value: string): string => {
+  const option = seasonOptions.find((item) => item.value === value)
+  return option ? t(option.labelKey) : value
+}
+
 const tab = ref<'table' | 'prompts'>('prompts')
 const era = ref('')
 const gender = ref('')
 const scene = ref('')
-const seasonal = ref('')
+const season = ref('')
 const keyword = ref('')
 const visibleCount = ref(20)
 const methodOpen = ref(false)
@@ -215,15 +226,13 @@ const matches = (item: { era: string; gender: string; scene: string }, text: str
 
 const filteredForms = computed(() =>
   costumeData.forms.filter((row) => {
-    if (seasonal.value === 'yes' && !row.detail.includes('【四季】')) return false
-    if (seasonal.value === 'no' && row.detail.includes('【四季】')) return false
+    if (season.value && row.season !== season.value) return false
     return matches(row, [row.era, row.years, row.gender, row.scene, row.form, row.detail, row.accessories, row.makeup].join(' '))
   }),
 )
 const filteredPrompts = computed(() =>
   costumeData.prompts.filter((item) => {
-    if (seasonal.value === 'yes' && !item.seasonal) return false
-    if (seasonal.value === 'no' && item.seasonal) return false
+    if (season.value && item.season !== season.value) return false
     return matches(item, [item.era, item.years, item.gender, item.scene, item.form, item.promptZh, item.promptEn, ...item.anchors].join(' '))
   }),
 )
@@ -235,7 +244,7 @@ const resetFilters = (): void => {
   era.value = ''
   gender.value = ''
   scene.value = ''
-  seasonal.value = ''
+  season.value = ''
   keyword.value = ''
   visibleCount.value = 20
 }
@@ -433,7 +442,7 @@ onMounted(() => {
   background: var(--page-bg);
   color: var(--ink-3);
 }
-.tag.seasonal {
+.tag.season {
   background: #fff7f2;
   color: #9c4221;
   border: 1px solid #f2d9c8;
