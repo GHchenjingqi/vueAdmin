@@ -66,6 +66,7 @@ const prompts = raw.entries.map((entry) => ({
   negativeEn: [...entry.negativeEn],
   anchors: [...entry.anchors],
   avoid: [...entry.avoid],
+  seasonal: Boolean(entry.seasonal),
 }))
 
 const combos = (items) => items.map((item) => `${item.era}|${item.gender}|${item.scene}`).sort()
@@ -105,6 +106,7 @@ export interface CostumePromptEntry {
   negativeEn: string[]
   anchors: string[]
   avoid: string[]
+  seasonal: boolean
 }
 
 export interface CostumeTermMap {

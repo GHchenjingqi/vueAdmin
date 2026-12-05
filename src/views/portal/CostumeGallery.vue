@@ -51,6 +51,14 @@
             <el-option v-for="name in costumeData.scenes" :key="name" :label="name" :value="name" />
           </el-select>
         </div>
+        <div class="filter-block">
+          <label>{{ t('portal.costumeSeasonal') }}</label>
+          <el-select v-model="seasonal" style="width: 120px">
+            <el-option :label="t('portal.allCategories')" value="" />
+            <el-option :label="t('portal.costumeSeasonalYes')" value="yes" />
+            <el-option :label="t('portal.costumeSeasonalNo')" value="no" />
+          </el-select>
+        </div>
         <div class="filter-block filter-search">
           <label>{{ t('portal.costumeSearch') }}</label>
           <el-input v-model="keyword" clearable :placeholder="t('portal.costumeSearchPlaceholder')" />
@@ -89,6 +97,7 @@
           <span class="tag era">{{ item.era }}</span>
           <span class="tag scene">{{ item.gender }} · {{ item.scene }}</span>
           <span class="tag years">{{ item.years }}</span>
+          <span v-if="item.seasonal" class="tag seasonal">{{ t('portal.costumeSeasonalTag') }}</span>
         </div>
         <div class="costume-form">
           {{ item.form }}
@@ -184,6 +193,7 @@ const tab = ref<'table' | 'prompts'>('prompts')
 const era = ref('')
 const gender = ref('')
 const scene = ref('')
+const seasonal = ref('')
 const keyword = ref('')
 const visibleCount = ref(20)
 const methodOpen = ref(false)
@@ -204,12 +214,18 @@ const matches = (item: { era: string; gender: string; scene: string }, text: str
 }
 
 const filteredForms = computed(() =>
-  costumeData.forms.filter((row) => matches(row, [row.era, row.years, row.gender, row.scene, row.form, row.detail, row.accessories, row.makeup].join(' '))),
+  costumeData.forms.filter((row) => {
+    if (seasonal.value === 'yes' && !row.detail.includes('【四季】')) return false
+    if (seasonal.value === 'no' && row.detail.includes('【四季】')) return false
+    return matches(row, [row.era, row.years, row.gender, row.scene, row.form, row.detail, row.accessories, row.makeup].join(' '))
+  }),
 )
 const filteredPrompts = computed(() =>
-  costumeData.prompts.filter((item) =>
-    matches(item, [item.era, item.years, item.gender, item.scene, item.form, item.promptZh, item.promptEn, ...item.anchors].join(' ')),
-  ),
+  costumeData.prompts.filter((item) => {
+    if (seasonal.value === 'yes' && !item.seasonal) return false
+    if (seasonal.value === 'no' && item.seasonal) return false
+    return matches(item, [item.era, item.years, item.gender, item.scene, item.form, item.promptZh, item.promptEn, ...item.anchors].join(' '))
+  }),
 )
 
 const visibleForms = computed(() => (tab.value === 'table' ? filteredForms.value.slice(0, visibleCount.value) : []))
@@ -219,6 +235,7 @@ const resetFilters = (): void => {
   era.value = ''
   gender.value = ''
   scene.value = ''
+  seasonal.value = ''
   keyword.value = ''
   visibleCount.value = 20
 }
@@ -415,6 +432,11 @@ onMounted(() => {
 .tag.years {
   background: var(--page-bg);
   color: var(--ink-3);
+}
+.tag.seasonal {
+  background: #fff7f2;
+  color: #9c4221;
+  border: 1px solid #f2d9c8;
 }
 .costume-effects {
   display: flex;
