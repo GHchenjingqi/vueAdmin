@@ -97,6 +97,12 @@ const routes = [
         meta: { title: '提示词素材库' },
       },
       {
+        path: 'shots',
+        name: 'PortalShots',
+        component: () => import('@/views/portal/ShotTable.vue'),
+        meta: { title: '镜头表' },
+      },
+      {
         path: 'prompts/:id',
         name: 'PortalPromptDetail',
         component: () => import('@/views/portal/PromptDetail.vue'),
