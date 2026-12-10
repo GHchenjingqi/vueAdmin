@@ -12,6 +12,7 @@ import PromptCategory from '../models/PromptCategory.js'
 import PromptFavorite from '../models/PromptFavorite.js'
 import { AppError } from '../../../middleware/errorHandler.js'
 import { decorate, normalizePage, type PromptQuery } from './promptService.js'
+import { buildScopeWhere, resolveScopeIds } from './promptCompat.js'
 
 export interface PortalQuery extends PromptQuery {
   sort?: string
@@ -49,7 +50,16 @@ async function withSocial(rows: any[], userId?: number) {
 }
 
 /** 启用分类 + 各分类下已发布数量 */
-export async function listPublishedCategories() {
+export async function listPublishedCategories(scope?: string) {
+  const { pose, special } = await resolveScopeIds()
+  const allowedIds =
+    scope === 'pose'
+      ? pose
+      : scope === 'collection'
+        ? [special.collection].filter(Boolean)
+        : scope === 'character'
+          ? [special.character].filter(Boolean)
+          : null
   const categories = await PromptCategory.findAll({
     where: { status: 1 },
     order: [
@@ -57,20 +67,28 @@ export async function listPublishedCategories() {
       ['id', 'ASC'],
     ],
   })
-  const counts = (await Prompt.findAll({
-    attributes: ['categoryId', [sequelize.fn('COUNT', sequelize.col('id')), 'cnt']],
+  const scoped = allowedIds === null ? categories : categories.filter((category) => allowedIds.includes(Number(category.id)))
+  // 一条提示词可归属多个分类；姿势库子分类提示词同时携带根分类 ID，按列表统计根分类数量
+  const publishedRows = (await Prompt.findAll({
+    attributes: ['categoryId', 'categoryIds'],
     where: { status: 'published', isDeleted: 0 },
-    group: ['categoryId'],
     raw: true,
   })) as any[]
-  const countMap = new Map(counts.map((item) => [Number(item.categoryId), Number(item.cnt)]))
-  return categories.map((category) => ({ ...category.toJSON(), promptCount: countMap.get(category.id) ?? 0 }))
+  const countMap = new Map<number, number>()
+  for (const item of publishedRows) {
+    const ids = Array.isArray(item.categoryIds) && item.categoryIds.length ? item.categoryIds : [item.categoryId]
+    for (const raw of ids) {
+      const id = Number(raw)
+      if (Number.isFinite(id)) countMap.set(id, (countMap.get(id) ?? 0) + 1)
+    }
+  }
+  return scoped.map((category) => ({ ...category.toJSON(), promptCount: countMap.get(category.id) ?? 0 }))
 }
 
 /** 公开列表：仅已发布，支持关键词/分类/排序 */
 export async function listPublishedPrompts(params: PortalQuery, userId?: number) {
   const { page, pageSize, offset } = normalizePage(params)
-  const where: any = { status: 'published', isDeleted: 0 }
+  const where: any = { status: 'published', isDeleted: 0, ...(await buildScopeWhere(params.scope)) }
   if (params.keyword) {
     const like = `%${params.keyword}%`
     where[Op.or] = [{ title: { [Op.like]: like } }, { content: { [Op.like]: like } }, { modelName: { [Op.like]: like } }]
@@ -118,4 +136,40 @@ export async function listRelated(id: number, userId?: number, limit = 4) {
     limit,
   })
   return withSocial(await decorate(rows), userId)
+}
+
+/** 专题发布选择器：已发布、非专题/角色库的提示词，带封面摘要 */
+export async function listRelatedOptions(keyword?: string, excludeId?: number, limit = 20) {
+  const where: any = { status: 'published', isDeleted: 0, type: { [Op.notIn]: ['collection', 'character'] } }
+  if (excludeId) where.id = { [Op.ne]: excludeId }
+  if (keyword) {
+    const like = `%${keyword}%`
+    where[Op.or] = [{ title: { [Op.like]: like } }, { content: { [Op.like]: like } }]
+  }
+  const rows = await Prompt.findAll({ where, order: [['id', 'DESC']], limit })
+  const decorated = await decorate(rows)
+  return decorated.map((row: any) => ({
+    id: row.id,
+    title: row.title,
+    coverImage: row.coverImage || '',
+    modelName: row.modelName || '',
+    categoryName: row.categoryName || '',
+    type: row.type || 'single',
+  }))
+}
+
+/** 朝代服饰效果图：按 costumeKey 分组，供服饰页一次性拉取 */
+export async function listCostumeEffects() {
+  const rows = await Prompt.findAll({
+    where: { status: 'published', isDeleted: 0, costumeKey: { [Op.ne]: null }, type: { [Op.notIn]: ['collection', 'character'] } },
+  })
+  const decorated = await decorate(rows)
+  const grouped: Record<string, any[]> = {}
+  for (const row of decorated as any[]) {
+    if (!row.costumeKey || !row.coverImage) continue
+    const list = grouped[row.costumeKey] || (grouped[row.costumeKey] = [])
+    list.push({ id: row.id, costumeKey: row.costumeKey, title: row.title, coverImage: row.coverImage, imageCount: row.images?.length || 0 })
+  }
+  for (const list of Object.values(grouped)) list.sort((a, b) => b.id - a.id)
+  return grouped
 }

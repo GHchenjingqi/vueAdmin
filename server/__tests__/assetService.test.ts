@@ -1,0 +1,177 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// 资产服务依赖模型（模型 init 会连数据库），全部 mock 掉，纯逻辑与调用契约验证
+vi.mock('../config/database.js', () => ({ default: {} }))
+
+// vi.mock 会被提升到顶层，mock 对象必须用 vi.hoisted 定义
+const { store, VisualAsset, AssetVersion, AssetImage, CharacterProfile } = vi.hoisted(() => {
+  const store = {
+    assets: [] as any[],
+    versions: [] as any[],
+    images: [] as any[],
+    profiles: [] as any[],
+    seq: 1,
+  }
+  const makeRow = (data: any) => ({
+    ...data,
+    id: data.id ?? store.seq++,
+    toJSON() {
+      return { ...this }
+    },
+    async update(patch: any) {
+      Object.assign(this, patch)
+      return this
+    },
+    async destroy() {},
+  })
+  const VisualAsset = {
+    findAll: vi.fn(async ({ where }: any = {}) => store.assets.filter((a) => !where?.isDeleted || a.isDeleted === where.isDeleted)),
+    findOne: vi.fn(async ({ where }: any) => store.assets.find((a) => a.id === where.id && a.isDeleted === 0) ?? null),
+    findAndCountAll: vi.fn(async ({ where }: any) => {
+      let rows = store.assets.filter((a) => a.isDeleted === 0)
+      if (where?.type) rows = rows.filter((a) => a.type === where.type)
+      if (where?.keyword) rows = rows.filter((a) => a.name.includes(String(where.keyword.like).replace(/%/g, '')))
+      return { rows, count: rows.length }
+    }),
+    create: vi.fn(async (data: any) => {
+      const row = makeRow(data)
+      store.assets.push(row)
+      return row
+    }),
+  }
+  const AssetVersion = {
+    findOne: vi.fn(async ({ where }: any) => store.versions.find((v) => v.assetId === where.assetId && v.version === where.version) ?? null),
+    findAll: vi.fn(async ({ where }: any) => store.versions.filter((v) => v.assetId === where.assetId)),
+    create: vi.fn(async (data: any) => {
+      const row = makeRow(data)
+      store.versions.push(row)
+      return row
+    }),
+  }
+  const AssetImage = {
+    findAll: vi.fn(async ({ where }: any) => store.images.filter((i) => i.assetId === where.assetId && i.version === where.version)),
+    findOne: vi.fn(async ({ where }: any) => store.images.find((i) => i.id === where.id && i.assetId === where.assetId) ?? null),
+    bulkCreate: vi.fn(async (data: any[]) => {
+      const rows = data.map((d) => makeRow(d))
+      store.images.push(...rows)
+      return rows
+    }),
+  }
+  const CharacterProfile = {
+    findOne: vi.fn(async ({ where }: any) => store.profiles.find((p) => p.assetId === where.assetId) ?? null),
+    create: vi.fn(async (data: any) => {
+      const row = makeRow(data)
+      store.profiles.push(row)
+      return row
+    }),
+  }
+  return { store, VisualAsset, AssetVersion, AssetImage, CharacterProfile }
+})
+
+vi.mock('../modules/asset/models/VisualAsset.js', () => ({ default: VisualAsset }))
+vi.mock('../modules/asset/models/AssetVersion.js', () => ({ default: AssetVersion }))
+vi.mock('../modules/asset/models/AssetImage.js', () => ({ default: AssetImage }))
+vi.mock('../modules/asset/models/CharacterProfile.js', () => ({ default: CharacterProfile }))
+
+import { nextCode, buildSnapshot, createAsset, addImages, publishAsset, getAssetDetail, listVersions } from '../modules/asset/services/assetService.js'
+
+function reset() {
+  store.assets = []
+  store.versions = []
+  store.images = []
+  store.profiles = []
+  store.seq = 1
+}
+
+describe('assetService 编号与快照（纯函数）', () => {
+  it('nextCode 按类型前缀递增，空集合从 0001 起', () => {
+    expect(nextCode('character', [])).toBe('CH-0001')
+    expect(nextCode('pose', ['PS-0001', 'PS-0288'])).toBe('PS-0289')
+    expect(nextCode('costume', ['CH-0009', 'CS-0023'])).toBe('CS-0024')
+  })
+
+  it('nextCode 忽略其它类型与非法编号', () => {
+    expect(nextCode('scene', ['SC-0007', 'CH-0007', 'SC-xxxx'])).toBe('SC-0008')
+  })
+
+  it('buildSnapshot 固化基础字段、档案与图片，不含可变状态字段', () => {
+    const snap = buildSnapshot(
+      { type: 'character', name: '角色A', anchorText: '同一位角色A', status: 'draft', currentVersion: 1 },
+      { gender: 'female', identity: '侠女' },
+      [{ id: 3, role: 'result', url: '/uploads/a.png', sort: 0, isPrimary: 1, source: 'upload' }],
+    )
+    expect(snap).toMatchObject({ type: 'character', name: '角色A', anchorText: '同一位角色A' })
+    expect((snap as any).profile.identity).toBe('侠女')
+    expect((snap as any).images[0].url).toBe('/uploads/a.png')
+    expect(snap).not.toHaveProperty('status')
+    expect(snap).not.toHaveProperty('currentVersion')
+  })
+})
+
+describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', () => {
+  beforeEach(reset)
+
+  it('首发布生成 v1 快照并置 active，二次发布生成 v2 且打包新一批图片', async () => {
+    const created = await createAsset({ type: 'character', name: '测试角色' }, 7, { gender: 'female', identity: '侠女' })
+    expect(created.code).toBe('CH-0001')
+
+    const assetId = created.assetId
+    const asset = store.assets.find((a) => a.id === assetId)!
+    expect(asset.currentVersion).toBe(0)
+    expect(asset.status).toBe('draft')
+    expect(store.profiles).toHaveLength(1)
+
+    // 草稿期传图 → 归属待发布版本 v1
+    const imgs1 = await addImages(assetId, [{ url: '/uploads/v1.png', role: 'result', isPrimary: 1 }], 7)
+    expect(imgs1).toHaveLength(1)
+    expect(store.images[0].version).toBe(1)
+
+    // 发布 v1
+    const v1 = await publishAsset(assetId, 7, '首版')
+    expect(v1.version).toBe(1)
+    expect(asset.currentVersion).toBe(1)
+    expect(asset.status).toBe('active')
+    expect(asset.coverImageId).toBe(store.images[0].id)
+    expect((v1.snapshot as any).images).toHaveLength(1)
+    expect((v1.snapshot as any).images[0].url).toBe('/uploads/v1.png')
+
+    // 详情读已发布版本图片
+    const detail = await getAssetDetail(assetId)
+    expect(asset.currentVersion).toBe(1)
+    expect((detail.activeVersion as any).version).toBe(1)
+    expect(detail.images).toHaveLength(1)
+
+    // 二次编辑：新图归属 v2，发布 v2
+    await addImages(assetId, [{ url: '/uploads/v2.png', role: 'result' }], 7)
+    expect(store.images[1].version).toBe(2)
+    const v2 = await publishAsset(assetId, 7, '换装')
+    expect(v2.version).toBe(2)
+    expect(asset.currentVersion).toBe(2)
+    expect((v2.snapshot as any).images.map((i: any) => i.url)).toContain('/uploads/v2.png')
+    expect((v2.snapshot as any).images.map((i: any) => i.url)).not.toContain('/uploads/v1.png')
+
+    const versions = await listVersions(assetId)
+    expect(versions.map((v) => v.version)).toEqual([1, 2])
+  })
+
+  it('编号在同类资产间递增，角色与姿势各自独立计数', async () => {
+    await createAsset({ type: 'character', name: '角色1' }, 7)
+    await createAsset({ type: 'character', name: '角色2' }, 7)
+    const pose = await createAsset({ type: 'pose', name: '姿势1' }, 7)
+    expect(store.assets.map((a) => a.code)).toEqual(['CH-0001', 'CH-0002', 'PS-0001'])
+    expect(pose.code).toBe('PS-0001')
+  })
+
+  it('非所有者不能发布或加图', async () => {
+    const created = await createAsset({ type: 'scene', name: '场景' }, 7)
+    await expect(addImages(created.assetId, [{ url: '/uploads/x.png' }], 99)).rejects.toMatchObject({ statusCode: 403 })
+    await expect(publishAsset(created.assetId, 99)).rejects.toMatchObject({ statusCode: 403 })
+  })
+
+  it('空图片也可发布，快照 images 为空数组', async () => {
+    const created = await createAsset({ type: 'prop', name: '道具' }, 7)
+    const v1 = await publishAsset(created.assetId, 7)
+    expect((v1.snapshot as any).images).toEqual([])
+    expect((v1.snapshot as any).profile).toBeNull()
+  })
+})

@@ -17,6 +17,8 @@ router.use(optionalAuth)
 
 // ==================== 公开浏览 ====================
 router.get('/categories', portalController.categories)
+router.get('/related-options', portalController.relatedOptions)
+router.get('/costume-effects', portalController.costumeEffects)
 router.get('/platforms', portalController.platforms)
 router.get('/model-options', portalController.modelOptions)
 router.get('/parent-options', portalController.parentOptions)

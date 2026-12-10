@@ -28,6 +28,9 @@ import aiRoutes from './ai.routes.js'
 import knowledgeRoutes from '../modules/knowledge/routes/index.js'
 import promptRoutes from '../modules/prompt/routes/index.js'
 import portalRoutes from '../modules/prompt/routes/portal.js'
+import assetRoutes from '../modules/asset/routes/index.js'
+import lexiconRoutes from '../modules/lexicon/routes/index.js'
+import { projectRoutes, shotRoutes, takeRoutes } from '../modules/project/routes/index.js'
 // ==================== 工作流管理 ====================
 import workflowRoutes from './workflowRoutes.js'
 
@@ -1965,6 +1968,12 @@ router.use(workflowRoutes)
 router.use('/knowledge', knowledgeRoutes)
 router.use('/prompt', promptRoutes)
 router.use('/portal', portalRoutes)
+router.use('/assets', assetRoutes)
+router.use('/projects', projectRoutes)
+router.use('/shots', shotRoutes)
+router.use('/takes', takeRoutes)
+// 词条路由内部已写完整相对路径（/lexicons、/costumes、/styles），挂根级
+router.use('/', lexiconRoutes)
 
 // ==================== 计费与配额 ====================
 import billingRoutes from '../modules/billing/routes/billingRoutes.js'

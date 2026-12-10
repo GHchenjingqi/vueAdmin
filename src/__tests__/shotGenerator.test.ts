@@ -59,6 +59,29 @@ describe('generateShotTable', () => {
     expect(matched).toHaveLength(4)
   })
 
+  it('动物主角不套古装、不硬套推门桥段，动作来自故事本身', () => {
+    const story = '一只猴子，跳到树上摘桃子'
+    const { lock, shots, preset, matched } = generateShotTable({ story })
+    expect(preset.id).toBe('free-action')
+    expect(lock.costumePath).toEqual([])
+    expect(lock.characterAnchor).toContain('同一只猴子')
+    expect(lock.characterAnchor).not.toContain('古装女子')
+    expect(lock.characterAnchor).not.toContain('身着')
+    expect(matched.join(' ')).toContain('不套朝代服饰')
+    expect(shots[2].actionPrompt).toContain('摘桃子')
+    expect(shots.some((shot) => shot.actionPrompt.includes('推门'))).toBe(false)
+    for (const shot of shots) {
+      expect(shot.actionPrompt).not.toMatch(/\{(subject|scene|detail|weather|mood|story)\}/)
+    }
+    expect(buildBase(lock).zh).not.toContain('汉服')
+  })
+
+  it('角色框填了带量词的动物名时不出现「同一一只」', () => {
+    const { lock } = generateShotTable({ story: '一只猴子，跳到树上摘桃子', subject: '一只猴子' })
+    expect(lock.characterAnchor).toContain('一只猴子（真实动物')
+    expect(lock.characterAnchor).not.toContain('同一一只')
+  })
+
   it('按朝代与季节切换到不同服饰', () => {
     const tang = generateShotTable({ story: '隋唐女子春日游园，看见满院桃花' })
     const costume = costumeData.prompts.find((item) => item.id === tang.lock.costumePath[2])

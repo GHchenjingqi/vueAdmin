@@ -31,6 +31,7 @@ interface StoryContext {
   gender: string
   season: string
   formScene: string
+  isAnimal: boolean
 }
 
 const ERA_HINTS: [RegExp, string][] = [
@@ -53,6 +54,7 @@ const SCENE_HINTS: [RegExp, string][] = [
   [/长街|街道|街巷|巷/, '青石长街'],
   [/宫墙|宫殿|殿前|宫中|朝堂/, '宫墙殿宇'],
   [/竹林|林径/, '竹林小径'],
+  [/桃树|果树|树上|枝头|林间|树林|林中/, '林间果树'],
   [/江|河|湖|渡口|岸边/, '江畔水岸'],
   [/山道|山间|山径/, '山间石径'],
   [/石桥|桥上|桥头/, '石桥'],
@@ -64,6 +66,61 @@ const SCENE_HINTS: [RegExp, string][] = [
 
 const ROLE_HINTS = ['白衣女子', '黑衣男子', '女子', '男子', '姑娘', '少女', '少年', '书生', '公子', '将军', '侠客', '妃子', '宫女', '王爷', '侍女']
 
+// 双字词在前，避免「熊猫」被切成「猫」、「猴子」被切成「猴」；单字词不收「马」，避免「马上」误判
+const ANIMAL_WORDS = [
+  '熊猫',
+  '猴子',
+  '猩猩',
+  '老虎',
+  '狮子',
+  '狐狸',
+  '蝴蝶',
+  '大象',
+  '蜻蜓',
+  '鹦鹉',
+  '孔雀',
+  '燕子',
+  '麻雀',
+  '老鹰',
+  '小猫',
+  '小狗',
+  '兔子',
+  '老鼠',
+  '骏马',
+  '黄牛',
+  '山羊',
+  '锦鲤',
+  '金鱼',
+  '雄鹰',
+  '白鹤',
+  '苍狼',
+  '野狼',
+  '黑熊',
+  '麋鹿',
+  '蜘蛛',
+  '蚂蚁',
+  '蜜蜂',
+  '猴',
+  '虎',
+  '狼',
+  '狐',
+  '猫',
+  '狗',
+  '犬',
+  '兔',
+  '鸟',
+  '鹰',
+  '鹤',
+  '雀',
+  '蛇',
+  '龙',
+  '鱼',
+  '熊',
+  '象',
+  '鹿',
+  '虫',
+]
+
 const firstMatch = (hints: [RegExp, string][], story: string): string => hints.find(([re]) => re.test(story))?.[1] ?? ''
 
 const parseStory = (story: string, subjectOverride?: string): StoryContext => {
@@ -71,7 +128,9 @@ const parseStory = (story: string, subjectOverride?: string): StoryContext => {
   const male = /男子|公子|书生|将军|侠客|少年|王爷|大人|侍卫|武士|他/.test(story)
   const gender = male && !female ? '男' : '女'
   const role = ROLE_HINTS.find((word) => story.includes(word))
-  const subject = subjectOverride?.trim() || role || (gender === '男' ? '古装男子' : '古装女子')
+  const animal = ANIMAL_WORDS.find((word) => story.includes(word)) ?? ''
+  const isAnimal = !role && Boolean(animal)
+  const subject = subjectOverride?.trim() || role || animal || (gender === '男' ? '古装男子' : '古装女子')
 
   const season = /雪|冬|寒|腊/.test(story)
     ? '冬'
@@ -119,11 +178,14 @@ const parseStory = (story: string, subjectOverride?: string): StoryContext => {
     gender,
     season,
     formScene,
+    isAnimal,
   }
 }
 
 /** 从朝代服饰库打分挑一条：朝代 > 季节 > 性别 > 服饰类别 */
 const matchCostume = (ctx: StoryContext): CostumePromptEntry | undefined => {
+  // 动物主角不穿朝代服饰，强行套汉服会让出图变成拟人古装
+  if (ctx.isAnimal) return undefined
   let best: CostumePromptEntry | undefined
   let bestScore = -1
   for (const item of costumeData.prompts) {
@@ -179,6 +241,7 @@ const contextualPicks = (ctx: StoryContext, preset: ShotPreset): ShotPreset['pic
   if (/晨|日出|朝霞/.test(ctx.story)) lightcolor.push('晨昏柔光')
   if (/梅|花|春/.test(ctx.story)) scene.push('花卉田园')
   if (/竹/.test(ctx.story)) scene.push('竹林 / 林径')
+  if (/树|枝|桃/.test(ctx.story)) scene.push('山水风光')
   if (/江|河|湖|渡/.test(ctx.story)) scene.push('湖泊河流')
   if (/山/.test(ctx.story)) scene.push('山水风光')
   if (/宫|殿|朝堂/.test(ctx.story)) scene.push('宫殿厅堂')
@@ -234,7 +297,9 @@ export const generateShotTable = (input: GenerateShotInput, current?: ShotLock):
   const generated: ShotLock = {
     ...emptyLock(),
     project: story.length > 28 ? `${story.slice(0, 28)}…` : story,
-    characterAnchor: `同一位${ctx.subject}${costumeLabel ? `，身着${costumeLabel}服饰` : ''}，面容、发型、服装、配饰在所有镜头中完全一致，不换脸、不换装、不改变年龄`,
+    characterAnchor: ctx.isAnimal
+      ? `${/^[一二三四五六七八九十\d]+[只头匹条群个]/.test(ctx.subject) ? ctx.subject : `同一只${ctx.subject}`}（真实动物，不拟人化、不穿衣物），毛色、体态与体型在所有镜头中完全一致，不换形态、不出现第二只同类`
+      : `同一位${ctx.subject}${costumeLabel ? `，身着${costumeLabel}服饰` : ''}，面容、发型、服装、配饰在所有镜头中完全一致，不换脸、不换装、不改变年龄`,
     costumePath: costume ? [costume.era, costume.gender, costume.id] : [],
     stylePath: style ? [style.category, style.id] : [],
     sceneNos: libraryPaths('scene', picks.scene ?? []),
@@ -255,7 +320,7 @@ export const generateShotTable = (input: GenerateShotInput, current?: ShotLock):
 
   const matched = [
     `桥段：${preset.name}（${preset.steps.length} 镜）`,
-    costume ? `服饰：${costumeLabel}` : '服饰：未匹配到朝代服饰',
+    costume ? `服饰：${costumeLabel}` : ctx.isAnimal ? '服饰：动物题材，不套朝代服饰' : '服饰：未匹配到朝代服饰',
     style ? `风格：${style.styleName}` : '风格：通用写实',
     `锁定素材：${generated.sceneNos.length + generated.compositionNos.length + generated.lightNos.length + generated.cameraNos.length} 项`,
   ]

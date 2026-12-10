@@ -4,9 +4,9 @@ import * as promptService from '../services/promptService.js'
 import * as registerService from '../services/registerService.js'
 import { portalUserId } from '../middleware/portalAuth.js'
 
-export async function categories(_req: any, res: any, next: any) {
+export async function categories(req: any, res: any, next: any) {
   try {
-    res.json({ code: 0, data: await portalService.listPublishedCategories() })
+    res.json({ code: 0, data: await portalService.listPublishedCategories(req.query?.scope) })
   } catch (err) {
     next(err)
   }
@@ -74,6 +74,24 @@ export async function related(req: any, res: any, next: any) {
 export async function register(req: any, res: any, next: any) {
   try {
     res.status(201).json({ code: 0, data: await registerService.register(req.body) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function relatedOptions(req: any, res: any, next: any) {
+  try {
+    const keyword = req.query.keyword ? String(req.query.keyword) : undefined
+    const excludeId = req.query.excludeId ? Number(req.query.excludeId) : undefined
+    res.json({ code: 0, data: await portalService.listRelatedOptions(keyword, excludeId) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function costumeEffects(_req: any, res: any, next: any) {
+  try {
+    res.json({ code: 0, data: await portalService.listCostumeEffects() })
   } catch (err) {
     next(err)
   }

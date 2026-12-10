@@ -44,3 +44,9 @@ prompt-platform/
 /image-*.webp
 *_test_out.txt
 pc-u.tmp.txt
+
+# 迁移/备份产物（体积大且可由脚本重建，仅本地保留）
+output/migration/
+output/backup-original/
+output/*.bak.csv
+output/*.bak.json

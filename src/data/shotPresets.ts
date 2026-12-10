@@ -477,13 +477,54 @@ export const shotPresets: ShotPreset[] = [
       },
     ],
   },
+  {
+    id: 'free-action',
+    name: '自由动作',
+    summary: '按你写的动作顺序拆成环境 → 入画 → 动作 → 结果四镜，适合动物、器物等没有固定桥段的场景',
+    keywords: [],
+    picks: {
+      composition: ['中景', '横版 16:9'],
+      lightcolor: ['自然光'],
+      camera: ['固定机位镜头', '缓慢平稳运镜'],
+    },
+    steps: [
+      {
+        name: '环境空镜',
+        seconds: 3,
+        action: '{scene}空镜，{weather}，交代主体即将出现的位置与光线方向；故事背景：{story}',
+        camera: '大远景，平视，机位固定',
+        transition: '末帧保持环境静止，供 S02 主体入画',
+      },
+      {
+        name: '主体入画',
+        seconds: 3,
+        action: '{subject}自画面一侧进入，移动至{scene}中央，体态自然、动作连贯；故事背景：{story}',
+        camera: '主体中景，侧面平视，镜头轻微跟随',
+        transition: '末帧主体到位、下一步动作将起，供 S03 接续',
+      },
+      {
+        name: '关键动作',
+        seconds: 4,
+        action: '{detail}；动作连贯不跳帧，{mood}，{weather}持续',
+        camera: '主体近景，斜侧 45 度，跟随主体运动',
+        transition: '末帧保持动作完成瞬间，供 S04 收势',
+      },
+      {
+        name: '结果定格',
+        seconds: 4,
+        action: '动作完成后的短暂停顿，{subject}位于画面主体位置，结果清晰可见，{weather}持续',
+        camera: '主体全景，正面平视，镜头缓慢拉远',
+        transition: '收势，画面淡出',
+      },
+    ],
+  },
 ]
 
 export const findPreset = (id: string): ShotPreset | undefined => shotPresets.find((item) => item.id === id)
 
-/** 按故事关键词给桥段打分，返回最贴合的一个；无命中时给最常用的开场桥段 */
+/** 按故事关键词给桥段打分；无命中时用通用桥段，避免硬套「推门见景」 */
 export const recommendPreset = (story: string): ShotPreset => {
-  let best = shotPresets[0]
+  let best: ShotPreset | undefined
   let bestScore = 0
   for (const preset of shotPresets) {
     const score = preset.keywords.reduce((sum, word) => sum + (story.includes(word) ? 1 : 0), 0)
@@ -492,5 +533,5 @@ export const recommendPreset = (story: string): ShotPreset => {
       bestScore = score
     }
   }
-  return best
+  return best ?? findPreset('free-action') ?? shotPresets[0]
 }

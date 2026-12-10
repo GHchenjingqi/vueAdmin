@@ -11,6 +11,7 @@ import PromptImage from '../models/PromptImage.js'
 import { AppError } from '../../../middleware/errorHandler.js'
 import { assertCategoryUsable } from './categoryService.js'
 import { countInputImages, decorate, getPromptById, normalizePage, replaceImages, replaceSteps, validateInput, type PromptInput, type PromptQuery } from './promptService.js'
+import { buildScopeWhere, isSpecialType } from './promptCompat.js'
 
 export interface PortalPromptInput extends PromptInput {
   /** true=提交审核；false/undefined=存草稿 */
@@ -33,18 +34,28 @@ function assertEditable(prompt: Prompt): void {
 export async function createUserPrompt(data: PortalPromptInput, userId: number) {
   const submitting = data.submit === true
   await validateInput(data, submitting)
-  await assertCategoryUsable(Number(data.categoryId))
+  if (!isSpecialType(data.type)) await assertCategoryUsable(Number(data.categoryId))
 
+  const { special } = await buildScopeWhere()
+  if (isSpecialType(data.type) && !(special.collection || special.character)) {
+    throw new AppError(400, '缺少特殊内容归属分类，请先执行数据迁移')
+  }
+  const categoryId = isSpecialType(data.type)
+    ? (data.type === 'collection' ? special.collection : special.character) || 0
+    : Number(data.categoryId)
   const promptId = await sequelize.transaction(async (transaction) => {
     const prompt = await Prompt.create(
       {
         title: data.title!.trim(),
         content: data.content!.trim(),
-        categoryId: Number(data.categoryId),
-        modelName: data.modelName!.trim(),
+        categoryId,
+        modelName: isSpecialType(data.type) ? '' : data.modelName!.trim(),
         parentId: data.parentId ? Number(data.parentId) : null,
-        type: data.type === 'sequence' ? 'sequence' : 'single',
+        type: data.type || 'single',
         characterAnchor: data.type === 'sequence' ? data.characterAnchor?.trim() || null : null,
+        negativePrompt: data.negativePrompt?.trim() || null,
+        costumeKey: data.costumeKey?.trim() || null,
+        relatedIds: data.type === 'collection' ? data.relatedIds || [] : null,
         status: submitting ? 'pending' : 'draft',
         source: 'user',
         authorId: userId,
@@ -52,7 +63,7 @@ export async function createUserPrompt(data: PortalPromptInput, userId: number) 
       { transaction },
     )
     if (data.type === 'sequence') await replaceSteps(prompt.id, data, transaction)
-    else if (countInputImages(data) > 0) await replaceImages(prompt.id, data, transaction)
+    else if (isSpecialType(data.type) || countInputImages(data) > 0) await replaceImages(prompt.id, data, transaction)
     return prompt.id
   })
   return getPromptById(promptId)
@@ -91,23 +102,31 @@ export async function updateUserPrompt(id: number, userId: number, data: PortalP
   const submitting = data.submit === true
   if (submitting && !willHaveImages) throw new AppError(400, '提交审核必须上传至少一张效果图')
   await validateInput(data, false, id)
-  await assertCategoryUsable(Number(data.categoryId))
+  const { special } = await buildScopeWhere()
+  const categoryId = isSpecialType(data.type)
+    ? (data.type === 'collection' ? special.collection : special.character) || prompt.categoryId
+    : Number(data.categoryId)
+  if (!isSpecialType(data.type)) await assertCategoryUsable(categoryId)
 
   await sequelize.transaction(async (transaction) => {
     await prompt.update(
       {
         title: data.title!.trim(),
         content: data.content!.trim(),
-        categoryId: Number(data.categoryId),
-        modelName: data.modelName!.trim(),
+        categoryId,
+        modelName: isSpecialType(data.type) ? '' : data.modelName!.trim(),
         parentId: data.parentId ? Number(data.parentId) : null,
-        type: data.type === 'sequence' ? 'sequence' : 'single',
+        type: data.type || 'single',
         characterAnchor: data.type === 'sequence' ? data.characterAnchor?.trim() || null : null,
+        negativePrompt: data.negativePrompt?.trim() || null,
+        costumeKey: data.costumeKey?.trim() || null,
+        relatedIds: data.type === 'collection' ? data.relatedIds || [] : null,
         ...(submitting ? { status: 'pending', rejectReason: null, reviewedBy: null, reviewedAt: null } : {}),
       },
       { transaction },
     )
     if (data.type === 'sequence') await replaceSteps(id, data, transaction)
+    else if (isSpecialType(data.type)) await replaceImages(id, data, transaction)
     else if (data.platformGroups !== undefined || data.images !== undefined) await replaceImages(id, data, transaction)
   })
   return getPromptById(id)

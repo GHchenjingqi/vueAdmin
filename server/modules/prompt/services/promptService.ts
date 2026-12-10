@@ -9,6 +9,14 @@ import PromptPlatform from '../models/PromptPlatform.js'
 import { AppError } from '../../../middleware/errorHandler.js'
 import { assertCategoryUsable } from './categoryService.js'
 import { assertPlatformUsable, getDefaultPlatformId } from './platformService.js'
+import {
+  buildScopeWhere,
+  decorateSpecial,
+  isSpecialType,
+  replaceSpecialImages,
+  type CompatCharacterLibraryInput,
+  type CompatCharacterPoseInput,
+} from './promptCompat.js'
 
 export const IMAGES_PER_GROUP = 20
 /** 套组每一步、每个平台仅 1 张代表性效果图，避免同一步多图造成角色漂移 */
@@ -22,6 +30,8 @@ export interface PromptImageInput {
   filePath?: string | null
   sort?: number
   isCover?: boolean
+  usage?: string | null
+  imageKey?: string | null
 }
 
 export interface PromptImageGroupInput {
@@ -53,9 +63,14 @@ export interface PromptInput {
   imageUrl?: string
   images?: PromptImageInput[]
   platformGroups?: PromptImageGroupInput[]
-  type?: 'single' | 'sequence'
+  type?: 'single' | 'sequence' | 'character' | 'character-pose' | 'collection'
   characterAnchor?: string | null
   steps?: PromptStepInput[]
+  negativePrompt?: string | null
+  costumeKey?: string | null
+  relatedIds?: number[] | null
+  characterPose?: CompatCharacterPoseInput
+  characterLibrary?: CompatCharacterLibraryInput
 }
 
 /** 分类多选：优先取 categoryIds，未传时回退到 categoryId，兼容用户投稿等旧调用方 */
@@ -98,6 +113,22 @@ export function inputGroups(data: PromptInput): PromptImageGroupInput[] {
 }
 
 export function countInputImages(data: PromptInput): number {
+  if (data.type === 'character') {
+    const library = data.characterLibrary
+    if (!library) return 0
+    return Object.values(library).reduce((sum, list) => sum + (Array.isArray(list) ? list.filter((item) => item?.url).length : 0), 0)
+  }
+  if (data.type === 'character-pose') {
+    const payload = data.characterPose
+    if (!payload) return 0
+    return (
+      (payload.characterImage?.url ? 1 : 0) +
+      (payload.poses || []).reduce(
+        (sum, pose) => sum + (pose.poseImage?.url ? 1 : 0) + (pose.platformGroups || []).reduce((sub, group) => sub + (group.images?.length || 0), 0),
+        0,
+      )
+    )
+  }
   if (data.type === 'sequence') {
     return (data.steps ?? []).reduce(
       (sum, step) => sum + (step.platformGroups ?? []).reduce((sub, group) => sub + (group.images?.length || 0), 0),
@@ -115,6 +146,7 @@ export interface PromptQuery {
   status?: string
   source?: string
   type?: string
+  scope?: string
 }
 
 export function normalizePage(params: PromptQuery) {
@@ -125,6 +157,10 @@ export function normalizePage(params: PromptQuery) {
 
 /** 单条提示词的图片写入（stepId 为 NULL） */
 export async function replaceImages(promptId: number, data: PromptInput, transaction: Transaction) {
+  if (isSpecialType(data.type)) {
+    await replaceSpecialImages(promptId, data, transaction)
+    return
+  }
   await PromptImage.destroy({ where: { promptId }, transaction })
   const defaultPlatformId = await getDefaultPlatformId()
   for (const group of inputGroups(data)) {
@@ -142,6 +178,8 @@ export async function replaceImages(promptId: number, data: PromptInput, transac
         filePath: image.filePath ?? null,
         sort: image.sort ?? index,
         isCover: index === coverIndex ? 1 : 0,
+        usage: image.usage ?? 'result',
+        imageKey: image.imageKey ?? null,
       })),
       { transaction },
     )
@@ -294,6 +332,8 @@ export async function decorate(rows: Prompt[]) {
       })
     : []
   const childMap = new Map<number, any[]>()
+  const specialMap = await decorateSpecial(rows, { images: imageMap, platforms: platformMap, categories: categoryMap })
+
   for (const child of childRows) {
     const parentKey = Number(child.parentId)
     const list = childMap.get(parentKey) ?? []
@@ -321,10 +361,16 @@ export async function decorate(rows: Prompt[]) {
       }
     })
     // 套组封面取第一步的首张图，保证广场卡片展示的是起势画面
-    const coverPool = steps.length && steps[0].platformGroups.length ? steps[0].platformGroups[0].images : rowImages
+    const special = specialMap[row.id] ?? {}
+    const coverPool = special.compatCover
+      ? rowImages
+      : steps.length && steps[0].platformGroups.length
+        ? steps[0].platformGroups[0].images
+        : rowImages
     const categoryIds = resolveCategoryIds({ categoryId: row.categoryId, categoryIds: row.categoryIds })
     return {
       ...row.toJSON(),
+      ...special,
       categoryIds,
       categoryNames: categoryIds.map((id) => categoryMap.get(id) ?? ''),
       categoryName: categoryMap.get(row.categoryId) ?? '',
@@ -336,7 +382,7 @@ export async function decorate(rows: Prompt[]) {
       images: rowImages,
       platformGroups: groupImagesByPlatform(rowImages, platformMap),
       steps,
-      coverImage: coverPool.find((image: any) => image.isCover === 1)?.url ?? coverPool[0]?.url ?? '',
+      coverImage: special.compatCover ?? (coverPool.find((image: any) => image.isCover === 1)?.url ?? coverPool[0]?.url ?? ''),
     }
   })
 }
@@ -354,7 +400,7 @@ export async function listModelOptions(): Promise<string[]> {
 
 /** 后台关联选择器：搜索可关联的已发布提示词（排除自身，下游由保存时校验拦截） */
 export async function listParentOptions(keyword?: string, excludeId?: number, limit = 20) {
-  const where: any = { status: 'published', isDeleted: 0 }
+  const where: any = { status: 'published', isDeleted: 0, type: { [Op.notIn]: ['collection', 'character', 'character-pose'] } }
   if (keyword) where.title = { [Op.like]: `%${keyword}%` }
   if (excludeId) where.id = { [Op.ne]: excludeId }
   const rows = await Prompt.findAll({
@@ -370,7 +416,7 @@ export async function listParentOptions(keyword?: string, excludeId?: number, li
 
 export async function listPrompts(params: PromptQuery) {
   const { page, pageSize, offset } = normalizePage(params)
-  const where: any = { isDeleted: 0 }
+  const where: any = { isDeleted: 0, ...(await buildScopeWhere(params.scope)) }
   if (params.keyword) where.title = { [Op.like]: `%${params.keyword}%` }
   if (params.categoryId !== undefined && params.categoryId !== '') {
     const categoryId = Number(params.categoryId)
@@ -405,10 +451,23 @@ export async function validateInput(data: PromptInput, requireImage: boolean, cu
   if (!data.modelName?.trim()) throw new AppError(400, '模型名称不能为空')
   const categoryIds = resolveCategoryIds(data)
   if (!categoryIds.length) throw new AppError(400, '请选择分类')
-  if (categoryIds.length > MAX_CATEGORIES) throw new AppError(400, `最多选择 ${MAX_CATEGORIES} 个分类`)
-  for (const id of categoryIds) await assertCategoryUsable(id)
+  if (isSpecialType(data.type)) {
+    // 特殊类型由服务端强制归属专属分类，前端提交 categoryId=0 不做分类校验
+    data.categoryIds = null
+    if (data.type === 'collection' && !(data.relatedIds || []).length) throw new AppError(400, '专题至少需要关联一条提示词')
+  } else {
+    if (categoryIds.length > MAX_CATEGORIES) throw new AppError(400, `最多选择 ${MAX_CATEGORIES} 个分类`)
+    for (const id of categoryIds) await assertCategoryUsable(id)
+  }
   data.parentId = await assertParentValid(data.parentId, currentId)
   const defaultPlatformId = await getDefaultPlatformId()
+
+  if (isSpecialType(data.type)) {
+    if (requireImage && data.type !== 'collection' && countInputImages(data) === 0) {
+      throw new AppError(400, '正式发布的特殊内容必须上传至少一张图片')
+    }
+    return
+  }
 
   if (data.type === 'sequence') {
     const steps = data.steps ?? []
@@ -445,7 +504,12 @@ export async function validateInput(data: PromptInput, requireImage: boolean, cu
 export async function createPrompt(data: PromptInput, authorId: number) {
   const status = data.action === 'publish' ? 'published' : 'draft'
   await validateInput(data, status === 'published')
-  const categoryIds = resolveCategoryIds(data)
+  const { pose, special } = await buildScopeWhere()
+  const categoryIds = isSpecialType(data.type)
+    ? [(data.type === 'collection' ? special.collection : special.character) || 0]
+    : resolveCategoryIds(data)
+  if (isSpecialType(data.type) && !categoryIds[0]) throw new AppError(400, '缺少特殊内容归属分类，请先执行数据迁移')
+  void pose
 
   const promptId = await sequelize.transaction(async (transaction) => {
     const prompt = await Prompt.create(
@@ -455,9 +519,12 @@ export async function createPrompt(data: PromptInput, authorId: number) {
         categoryId: categoryIds[0],
         categoryIds,
         parentId: data.parentId ? Number(data.parentId) : null,
-        modelName: data.modelName!.trim(),
-        type: data.type === 'sequence' ? 'sequence' : 'single',
+        modelName: isSpecialType(data.type) ? '' : data.modelName!.trim(),
+        type: data.type || 'single',
         characterAnchor: data.type === 'sequence' ? data.characterAnchor?.trim() || null : null,
+        negativePrompt: data.negativePrompt?.trim() || null,
+        costumeKey: data.costumeKey?.trim() || null,
+        relatedIds: data.type === 'collection' ? data.relatedIds || [] : null,
         status,
         source: 'admin',
         authorId,
@@ -465,7 +532,7 @@ export async function createPrompt(data: PromptInput, authorId: number) {
       { transaction },
     )
     if (data.type === 'sequence') await replaceSteps(prompt.id, data, transaction)
-    else if (countInputImages(data) > 0) await replaceImages(prompt.id, data, transaction)
+    else if (isSpecialType(data.type) || countInputImages(data) > 0) await replaceImages(prompt.id, data, transaction)
     return prompt.id
   })
   return getPromptById(promptId)
@@ -480,7 +547,10 @@ export async function updatePrompt(id: number, data: PromptInput) {
   const willHaveImages = hasImagePayload ? countInputImages(data) > 0 : existingImageCount > 0
   if (targetStatus === 'published' && !willHaveImages) throw new AppError(400, '正式发布的提示词必须上传至少一张效果图')
   await validateInput(data, false, id)
-  const categoryIds = resolveCategoryIds(data)
+  const { special } = await buildScopeWhere()
+  const categoryIds = isSpecialType(data.type)
+    ? [(data.type === 'collection' ? special.collection : special.character) || prompt.categoryId]
+    : resolveCategoryIds(data)
 
   await sequelize.transaction(async (transaction) => {
     await prompt.update(
@@ -490,14 +560,18 @@ export async function updatePrompt(id: number, data: PromptInput) {
         categoryId: categoryIds[0],
         categoryIds,
         parentId: data.parentId ? Number(data.parentId) : null,
-        modelName: data.modelName!.trim(),
-        type: data.type === 'sequence' ? 'sequence' : 'single',
+        modelName: isSpecialType(data.type) ? '' : data.modelName!.trim(),
+        type: data.type || 'single',
         characterAnchor: data.type === 'sequence' ? data.characterAnchor?.trim() || null : null,
+        negativePrompt: data.negativePrompt?.trim() || null,
+        costumeKey: data.costumeKey?.trim() || null,
+        relatedIds: data.type === 'collection' ? data.relatedIds || [] : null,
         ...(targetStatus !== prompt.status ? { status: targetStatus } : {}),
       },
       { transaction },
     )
     if (data.type === 'sequence') await replaceSteps(id, data, transaction)
+    else if (isSpecialType(data.type)) await replaceImages(id, data, transaction)
     else {
       // 套组改回单条时清理旧步骤记录，避免残留孤儿数据
       await PromptStep.destroy({ where: { promptId: id }, transaction })

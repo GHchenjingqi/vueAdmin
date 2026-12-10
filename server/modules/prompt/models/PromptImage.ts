@@ -10,6 +10,8 @@ class PromptImage extends Model<InferAttributes<PromptImage>, InferCreationAttri
   declare filePath: CreationOptional<string | null>
   declare sort: CreationOptional<number>
   declare isCover: CreationOptional<number>
+  declare usage: CreationOptional<string | null>
+  declare imageKey: CreationOptional<string | null>
 
   declare readonly createdAt: CreationOptional<Date>
   declare readonly updatedAt: CreationOptional<Date>
@@ -25,6 +27,8 @@ PromptImage.init(
     filePath: { type: DataTypes.STRING(500), allowNull: true, comment: '相对存储路径' },
     sort: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, comment: '排序，越小越靠前' },
     isCover: { type: DataTypes.TINYINT, allowNull: false, defaultValue: 0, comment: '是否封面: 1/0' },
+    usage: { type: DataTypes.STRING(32), allowNull: true, comment: '图片分组用途' },
+    imageKey: { type: DataTypes.STRING(64), allowNull: true, comment: '角色+姿势配对键' },
     createdAt: { type: DataTypes.DATE, allowNull: true },
     updatedAt: { type: DataTypes.DATE, allowNull: true },
   } as any,

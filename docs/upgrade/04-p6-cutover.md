@@ -1,0 +1,103 @@
+# P6 数据迁移与线上切换 Runbook
+
+适用版本：2026-12-10（P0/P1/P2/P5/P6 本地完成）
+目标：把 `prompt-cloud` 的 JSON 数据一次性迁移到同机 MySQL `vue_admin`，下线 JSON 单文件服务，保留原社区前台能力。
+原则：**只读窗口、一次性切换、不做双写；任何对账失败立即停止。**
+
+## 1. 已确认前提
+
+| 项 | 结论 |
+| --- | --- |
+| MySQL | 同机 3306，库 `vue_admin`；项目 `.env` 中 root/root 已过期，执行迁移时用 `DB_PASSWORD` 覆盖为机器实际密码 |
+| 线上数据 | 分享码 `RZIJYISE44`；`npm run sync:cloud-data` 可拉取真实 `db.json` |
+| 用户决定 | `prompt-cloud` 下线；288 条姿势全部迁移并标 `needsReview`；不做长期双写 |
+| 回滚方式 | 保留 `output/migration/snapshot-*.json` + `prompt-cloud/uploads` 归档；必要时重新部署 `prompt-cloud` |
+
+## 2. 迁移前检查清单
+
+```bash
+cd D:/codes/web
+npm run sync:cloud-data
+node scripts/sync-cloud-uploads.mjs --dry-run
+node scripts/migrate-cloud-to-mysql.mjs --dry-run
+```
+
+必须满足：
+
+- 提示词 368 / 图片 1646 / 用户 6 / 收藏 12 / 资产 314 / 版本 314
+- uploads 清单 1647 个文件全部存在（本地可能多于清单，属历史遗留文件，可保留）
+- `plan-*.json` 的 warnings 为 0
+- 迁移前对账报告归档到 `output/migration/`
+
+## 3. 表结构准备
+
+在**空白目标库**执行（目标库已有业务数据时禁止继续）：
+
+```bash
+DB_PASSWORD=<actual> npm --prefix server run migrate
+DB_PASSWORD=<actual> node scripts/migrate-cloud-to-mysql.mjs --apply
+DB_PASSWORD=<actual> node scripts/migrate-cloud-to-mysql.mjs --verify
+```
+
+`--apply` 的行为：
+
+- 单一事务写入；任一步失败整体回滚
+- 不修改源 `prompt-cloud/data/db.json`
+- 清空并重建目标库中的分类/平台种子（非用户数据），按线上快照精确落库
+- 写入：用户 6、角色 2、用户角色 6、分类 16、平台 10、提示词 368、图片 1646、步骤 3、收藏 12
+- 写入：资产 314、版本 314、资产图片 1536、角色档案 3、项目 1、镜头 3、模板 2
+- 写入：词条库 7、素材词条 318、服饰词条 262、风格词条 148
+
+## 4. 本地验证结果（2026-12-10）
+
+| 项 | 结果 |
+| --- | --- |
+| dry-run | 六项对账全绿；uploads 补齐前为 1551/1647，补齐后清单内全部存在 |
+| apply | 事务提交成功；六项对账全绿 |
+| verify | 19 张目标表数量全部一致，四张核心表校验和通过 |
+| 回滚演练 | 事务内清空全部 20 张表后 rollback，20 张表计数完整恢复 |
+| 服务端 typecheck | 通过 |
+| 服务端测试 | 382 通过；7 项 `workflowEngine.test.ts` 失败为既有基线问题 |
+
+校验和口径（避免误报）：
+
+- 两侧都先按 `id` 升序再取摘要（`db.json` 的数组顺序不保证按 id）。
+- 两侧都转成“按列顺序的数组元组”后哈希，不直接哈希行对象（对象键序不同会误报）。
+- `prompts.viewCount` 不参与校验：它是浏览量计数器，任何一次详情访问都会 +1。
+- 本地 `--verify` 时这 6 条提示词 `viewCount` 比快照各高 1–2，来源是冒烟请求 `/portal/prompts/:id`，属正常写入。
+
+## 5. 只读窗口切换步骤
+
+1. 公告维护窗口，停止 `prompt-cloud` 新写入（关闭投稿/上传/后台编辑；只读页面可暂留）。
+2. 再次执行 `npm run sync:cloud-data` 与 `node scripts/sync-cloud-uploads.mjs`，确认实体文件无缺口。
+3. 归档当前 `prompt-cloud/data/db.json`、`prompt-cloud/data/archive/`、`prompt-cloud/uploads/` 到带时间戳目录；保留至少 7 天。
+4. 在空白 MySQL 库完成第 3 节迁移与 verify。
+5. 启动 MySQL 版后端（`server/`），用 5199 等隔离端口做冒烟；通过后再切正式端口/反代。
+6. 冒烟清单：
+   - `/api/v1/portal/categories?scope=pose|collection|character`
+   - `/api/v1/portal/prompts?scope=`（普通）/ `pose` / `collection` / `character`
+   - 详情：角色库、专题、角色+姿势、普通提示词各 1 条
+   - `/api/v1/portal/costume-effects`
+   - `/api/v1/lexicons`、`/costumes`、`/styles`
+   - 登录、我的投稿、收藏、上传
+7. 观察 30 分钟，确认无写入异常后解除只读。
+
+## 6. 回滚
+
+**触发条件**：任一冒烟失败、六项对账不一致、页面出现数据缺失。
+
+1. 立即把反代/分享入口切回 `prompt-cloud` 只读实例（如尚未下线）或停止新写入。
+2. 若 MySQL 库需要重来：在空白库重新执行 `migrate` + `migrate-cloud-to-mysql.mjs --apply`。
+3. 若需恢复 JSON 服务：用 `output/migration/snapshot-<时间戳>.json` 覆盖 `prompt-cloud/data/db.json`，用归档的 `uploads` 恢复实体文件，重新部署 `prompt-cloud`。
+4. 回滚后用 `--verify` 或原对账报告复核 368/1646/6/12/314/314 六项。
+
+## 7. 已知风险与处理
+
+| 风险 | 处理 |
+| --- | --- |
+| `.env` 密码错误 | 迁移与启动命令统一用 `DB_PASSWORD` 覆盖；不要把本机密码写进仓库 |
+| 本地 uploads 比清单多 12 个文件 | 不删除；只保证清单内文件存在 |
+| 288 条姿势语义不准 | 资产 `needsReview=1`；上线后抽检 10%，使用批量改 role 工具修正 |
+| `prompt_templates` 槽位自动转义 | 仅 `【正面/侧面/侧身】` 固定映射为 `{{facing}}`，其余中文槽位按原标签生成；P4/P7 再细化 |
+| 高级字段接口缺失 | P6 已补 `negativePrompt`/`costumeKey`/`relatedIds` 与角色库/专题/角色+姿势读写 |
+| 包体优化 | P5 已把词条上云脚本与前端兼容层落地；静态包删除仍待 P4 前确认 |
