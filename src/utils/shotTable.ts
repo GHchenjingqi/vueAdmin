@@ -11,6 +11,10 @@ export interface ShotRow {
   actionPrompt: string
   camera: string
   transition: string
+  /** 台词 / 旁白，P4 项目工作台新增；旧草稿没有该字段时按空处理 */
+  dialogue?: string
+  /** 单镜追加的负向词，与基底负向词叠加 */
+  negativePrompt?: string
 }
 
 /**
@@ -160,6 +164,8 @@ export const compileShots = (lock: ShotLock, rows: ShotRow[]): CompiledShot[] =>
       `动作：${asText(row.actionPrompt).trim() || '未填写'}`,
       `镜头：${asText(row.camera).trim() || '未填写'}`,
       `衔接：${asText(row.transition).trim() || '无'}`,
+      ...(asText(row.dialogue).trim() ? [`台词：${asText(row.dialogue).trim()}`] : []),
+      ...(asText(row.negativePrompt).trim() ? [`负向词：${asText(row.negativePrompt).trim()}`] : []),
       `参考图：${refs.length ? refs.join(' / ') : '角色三视图、服饰效果图、骨架图（请自行补充链接）'}`,
     ]
     return { ...row, id: asText(row.id) || shotId(index), seconds, start, end, text: lines.join('\n') }
@@ -220,6 +226,8 @@ export const emptyShot = (index: number): ShotRow => ({
   actionPrompt: '',
   camera: '',
   transition: '',
+  dialogue: '',
+  negativePrompt: '',
 })
 
 /** 归一化草稿中的镜头行：字段缺失、类型异常、非法时长一并修正 */
@@ -233,6 +241,8 @@ const normalizeShotRows = (rows: unknown[]): ShotRow[] =>
       actionPrompt: asText(row.actionPrompt),
       camera: asText(row.camera),
       transition: asText(row.transition),
+      dialogue: asText(row.dialogue),
+      negativePrompt: asText(row.negativePrompt),
     }
   })
 

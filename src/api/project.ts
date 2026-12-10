@@ -1,0 +1,153 @@
+/**
+ * 项目域 API（对齐 docs/upgrade/03-api-contract.md 与 server/modules/project）
+ *
+ * 说明：MySQL 版后端未上线前，这些接口在 prompt-cloud 上不存在（404）。
+ * 页面通过 projectApiAvailable() 探测后决定走远程还是本地草稿模式，
+ * 避免切换期出现空白页。
+ */
+import request from '@/utils/request'
+import type { PaginatedData } from '@/types/response'
+
+export type ProjectStatus = 'draft' | 'storyboard' | 'generating' | 'review' | 'done' | 'archived'
+export type ShotStatus = 'draft' | 'compiled' | 'generated' | 'locked'
+
+export interface VideoProject {
+  id: number
+  code: string
+  title: string
+  synopsis: string | null
+  aspectRatio: string
+  fps: number
+  targetDuration: number | null
+  styleAssetId: number | null
+  costumeAssetId: number | null
+  status: ProjectStatus
+  lockSnapshot: Record<string, unknown> | null
+  coverUrl: string | null
+  ownerId: number
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface VideoShot {
+  id: number
+  projectId: number
+  shotNo: number
+  code: string
+  name: string | null
+  durationSec: number
+  actionPrompt: string | null
+  cameraMove: string | null
+  shotSize: string | null
+  cameraAngle: string | null
+  transition: string | null
+  dialogue: string | null
+  sfx: string | null
+  negativePrompt: string | null
+  promptZh: string | null
+  promptEn: string | null
+  status: ShotStatus
+  sort: number
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProjectDetail {
+  project: VideoProject
+  shots?: VideoShot[]
+  assets?: Array<Record<string, unknown>>
+}
+
+export interface ProjectInput {
+  title: string
+  synopsis?: string | null
+  aspectRatio?: string
+  fps?: number
+  targetDuration?: number | null
+}
+
+export interface ShotInput {
+  name?: string | null
+  seconds?: number
+  actionPrompt?: string | null
+  camera?: string | null
+  shotSize?: string | null
+  cameraAngle?: string | null
+  transition?: string | null
+  dialogue?: string | null
+  negativePrompt?: string | null
+}
+
+export interface CompiledShotResult {
+  promptZh: string
+  promptEn: string
+  negativePrompt: string
+  references: string[]
+  warnings: string[]
+  startTime: number
+  endTime: number
+}
+
+export const projectApi = {
+  list(params?: { page?: number; pageSize?: number; status?: ProjectStatus }) {
+    return request.get<PaginatedData<VideoProject>>('/projects', { params })
+  },
+  detail(id: number | string, withRelated: Array<'shots' | 'assets'> = ['shots']) {
+    return request.get<ProjectDetail>(`/projects/${id}`, { params: { with: withRelated.join(',') } })
+  },
+  create(data: ProjectInput) {
+    return request.post<{ projectId: number; code: string }>('/projects', data)
+  },
+  update(id: number | string, data: Partial<ProjectInput> & { status?: ProjectStatus; lockSnapshot?: unknown; version?: number }) {
+    return request.patch<VideoProject>(`/projects/${id}`, data)
+  },
+  remove(id: number | string) {
+    return request.delete<null>(`/projects/${id}`)
+  },
+  addShot(projectId: number | string, data: ShotInput) {
+    return request.post<VideoShot>(`/projects/${projectId}/shots`, data)
+  },
+  updateShot(shotId: number | string, data: ShotInput & { version?: number }) {
+    return request.patch<VideoShot>(`/shots/${shotId}`, data)
+  },
+  removeShot(shotId: number | string) {
+    return request.delete<null>(`/shots/${shotId}`)
+  },
+  reorder(projectId: number | string, items: Array<{ shotId: number; sort: number }>) {
+    return request.post<{ updated: number }>(`/projects/${projectId}/shots/reorder`, { items })
+  },
+  compileProject(projectId: number | string) {
+    return request.post<{ shots: CompiledShotResult[] }>(`/projects/${projectId}/compile`, {})
+  },
+  compileShot(shotId: number | string) {
+    return request.post<CompiledShotResult>(`/shots/${shotId}/compile`, {})
+  },
+  importLock(title: string, draft: unknown) {
+    return request.post<{ projectId: number; code: string; shots: number }>('/projects/import-lock', { title, draft })
+  },
+}
+
+/** 探测项目接口是否可用：prompt-cloud 上没有这些路由，返回 404 即视为不可用 */
+let available: boolean | null = null
+let probing: Promise<boolean> | null = null
+
+export const projectApiAvailable = async (): Promise<boolean> => {
+  if (available !== null) return available
+  if (probing) return probing
+  probing = projectApi
+    .list({ page: 1, pageSize: 1 })
+    .then(() => {
+      available = true
+      return true
+    })
+    .catch(() => {
+      available = false
+      return false
+    })
+    .finally(() => {
+      probing = null
+    })
+  return probing
+}

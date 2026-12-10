@@ -77,6 +77,10 @@
             <el-icon><Collection /></el-icon>
             <span>{{ t('portal.navPromptLibrary') }}</span>
           </router-link>
+          <router-link to="/portal/projects" class="side-nav-item">
+            <el-icon><Files /></el-icon>
+            <span>{{ t('portal.projectNav') }}</span>
+          </router-link>
           <router-link to="/portal/shots" class="side-nav-item">
             <el-icon><Film /></el-icon>
             <span>{{ t('portal.shotNav') }}</span>

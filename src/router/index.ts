@@ -103,6 +103,18 @@ const routes = [
         meta: { title: '镜头表' },
       },
       {
+        path: 'projects',
+        name: 'PortalProjects',
+        component: () => import('@/views/portal/ProjectList.vue'),
+        meta: { title: '项目' },
+      },
+      {
+        path: 'projects/:id',
+        name: 'PortalProjectWorkbench',
+        component: () => import('@/views/portal/ProjectWorkbench.vue'),
+        meta: { title: '项目工作台' },
+      },
+      {
         path: 'prompts/:id',
         name: 'PortalPromptDetail',
         component: () => import('@/views/portal/PromptDetail.vue'),

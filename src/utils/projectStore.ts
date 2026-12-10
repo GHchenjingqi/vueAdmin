@@ -1,0 +1,183 @@
+/**
+ * 项目本地存储（切换期降级方案）
+ *
+ * MySQL 版后端上线前，prompt-cloud 没有 /projects 接口。为了不让「项目列表 / 工作台」
+ * 变成空白页，项目先落在 localStorage，结构对齐 video_projects + video_shots，
+ * 后端可用后可通过 importLock 一次性导入，字段不丢。
+ */
+import { emptyLock, normalizeShotDraft, type ShotLock, type ShotRow } from '@/utils/shotTable'
+
+export const PROJECTS_KEY = 'portal-projects-v1'
+/** 旧版单草稿键：首次进入项目列表时提示导入 */
+export const LEGACY_DRAFT_KEY = 'portal-shot-table-draft-v1'
+
+export type LocalProjectStatus = 'draft' | 'storyboard' | 'done'
+
+export interface LocalProject {
+  id: string
+  code: string
+  title: string
+  synopsis: string
+  aspectRatio: string
+  fps: number
+  targetDuration: number | null
+  status: LocalProjectStatus
+  coverUrl: string
+  lock: ShotLock
+  shots: ShotRow[]
+  createdAt: string
+  updatedAt: string
+}
+
+const asText = (value: unknown): string => (typeof value === 'string' ? value : value === null || value === undefined ? '' : String(value))
+
+const asSeconds = (value: unknown): number => {
+  const parsed = Math.round(Number(value))
+  return Number.isFinite(parsed) ? Math.min(30, Math.max(1, parsed)) : 4
+}
+
+const pad = (value: number, length = 2): string => String(value).padStart(length, '0')
+
+export const projectCode = (existing: LocalProject[], now = new Date()): string => {
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
+  const prefix = `PJ-${stamp}-`
+  const max = existing.reduce((acc, item) => {
+    const matched = new RegExp(`^${prefix}(\\d{3})$`).exec(item.code)
+    return matched ? Math.max(acc, Number(matched[1])) : acc
+  }, 0)
+  return `${prefix}${pad(max + 1, 3)}`
+}
+
+const normalizeProject = (raw: unknown): LocalProject | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const item = raw as Record<string, unknown>
+  const draft = normalizeShotDraft({ lock: item.lock, shots: item.shots })
+  if (!draft) return null
+  const status = item.status === 'storyboard' || item.status === 'done' ? item.status : 'draft'
+  const now = new Date().toISOString()
+  return {
+    id: asText(item.id) || `local-${Date.now()}`,
+    code: asText(item.code),
+    title: asText(item.title) || '未命名项目',
+    synopsis: asText(item.synopsis),
+    aspectRatio: asText(item.aspectRatio) || '16:9',
+    fps: Number(item.fps) || 24,
+    targetDuration: item.targetDuration === null || item.targetDuration === undefined ? null : asSeconds(item.targetDuration),
+    status,
+    coverUrl: asText(item.coverUrl),
+    lock: draft.lock,
+    shots: draft.shots,
+    createdAt: asText(item.createdAt) || now,
+    updatedAt: asText(item.updatedAt) || now,
+  }
+}
+
+export const readProjects = (): LocalProject[] => {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(PROJECTS_KEY)
+  } catch {
+    return []
+  }
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.map(normalizeProject).filter((item): item is LocalProject => Boolean(item))
+  } catch {
+    return []
+  }
+}
+
+const writeProjects = (projects: LocalProject[]): boolean => {
+  try {
+    localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const listProjects = (): LocalProject[] => readProjects().sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
+
+export const getProject = (id: string): LocalProject | null => readProjects().find((item) => item.id === id) ?? null
+
+export const createProject = (input: { title: string; synopsis?: string; aspectRatio?: string; targetDuration?: number | null }): LocalProject => {
+  const existing = readProjects()
+  const now = new Date().toISOString()
+  const project: LocalProject = {
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    code: projectCode(existing),
+    title: input.title.trim() || '未命名项目',
+    synopsis: input.synopsis?.trim() ?? '',
+    aspectRatio: input.aspectRatio || '16:9',
+    fps: 24,
+    targetDuration: input.targetDuration ?? null,
+    status: 'draft',
+    coverUrl: '',
+    lock: emptyLock(),
+    shots: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+  writeProjects([...existing, project])
+  return project
+}
+
+/** 从旧镜头表草稿导入：lock 原样保留，镜头行按新结构归一 */
+export const createFromLegacyDraft = (title: string): LocalProject | null => {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(LEGACY_DRAFT_KEY)
+  } catch {
+    return null
+  }
+  if (!raw) return null
+  try {
+    const draft = normalizeShotDraft(JSON.parse(raw))
+    if (!draft) return null
+    const project = createProject({ title })
+    const next = { ...project, lock: draft.lock, shots: draft.shots, status: 'storyboard' as LocalProjectStatus }
+    return saveProject(next)
+  } catch {
+    return null
+  }
+}
+
+export const hasLegacyDraft = (): boolean => {
+  try {
+    return Boolean(localStorage.getItem(LEGACY_DRAFT_KEY))
+  } catch {
+    return false
+  }
+}
+
+export const clearLegacyDraft = (): void => {
+  try {
+    localStorage.removeItem(LEGACY_DRAFT_KEY)
+  } catch {
+    // 存储不可用时忽略
+  }
+}
+
+export const saveProject = (project: LocalProject): LocalProject => {
+  const next: LocalProject = { ...project, updatedAt: new Date().toISOString() }
+  const others = readProjects().filter((item) => item.id !== next.id)
+  writeProjects([...others, next])
+  return next
+}
+
+export const deleteProject = (id: string): void => {
+  writeProjects(readProjects().filter((item) => item.id !== id))
+}
+
+export const projectStats = (project: LocalProject): { shots: number; seconds: number } => ({
+  shots: project.shots.length,
+  seconds: project.shots.reduce((sum, row) => sum + asSeconds(row.seconds), 0),
+})
+
+/** 兼容旧草稿：把 shots 行转成 VideoShot 形态，供未来导入后端时复用 */
+export const toImportPayload = (project: LocalProject): { lock: ShotLock; shots: ShotRow[] } => ({
+  lock: project.lock,
+  shots: project.shots,
+})

@@ -1,0 +1,446 @@
+<template>
+  <div class="proj-page">
+    <section class="proj-hero">
+      <div class="hero-copy">
+        <div class="kicker">{{ t('portal.projectKicker') }}</div>
+        <h1>{{ t('portal.projectTitle') }}</h1>
+        <p class="lead">{{ t('portal.projectSubtitle') }}</p>
+        <p class="desc">{{ t('portal.projectDesc') }}</p>
+        <div class="mode-line">
+          <span class="mode-badge">{{ t('portal.wbLocalMode') }}</span>
+          <span>{{ t('portal.projectLocalTip') }}</span>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <strong>{{ projects.length }}</strong>
+          <span>{{ t('portal.projectCount') }}</span>
+        </div>
+        <div class="stat">
+          <strong>{{ totalShots }}</strong>
+          <span>{{ t('portal.projectShotTotal') }}</span>
+        </div>
+        <div class="stat">
+          <strong>{{ totalSeconds }}</strong>
+          <span>{{ t('portal.projectDurationTotal') }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="proj-toolbar">
+      <el-input v-model="keyword" class="search" clearable :placeholder="t('portal.projectSearch')" :prefix-icon="Search" />
+      <div class="toolbar-actions">
+        <el-button v-if="legacyReady" @click="importLegacy">{{ t('portal.projectImport') }}</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">{{ t('portal.projectNew') }}</el-button>
+      </div>
+    </section>
+
+    <el-empty v-if="!filtered.length" :description="t('portal.projectEmpty')">
+      <div class="empty-actions">
+        <el-button type="primary" :icon="Plus" @click="openCreate">{{ t('portal.projectNew') }}</el-button>
+        <el-button v-if="legacyReady" @click="importLegacy">{{ t('portal.projectImport') }}</el-button>
+      </div>
+    </el-empty>
+
+    <div v-else class="proj-grid">
+      <article v-for="item in filtered" :key="item.id" class="proj-card" @click="open(item)">
+        <div class="cover">
+          <img v-if="item.coverUrl" :src="item.coverUrl" :alt="item.title" loading="lazy" />
+          <div v-else class="cover-fallback">
+            <span>{{ item.aspectRatio }}</span>
+            <em>{{ t('portal.projectNoCover') }}</em>
+          </div>
+          <span class="shot-badge">{{ statsOf(item).shots }} {{ t('portal.wbShotUnit') }}</span>
+        </div>
+        <div class="body">
+          <h3>{{ item.title }}</h3>
+          <div class="meta">
+            <span class="code">{{ item.code }}</span>
+            <span>{{ statsOf(item).seconds }}s</span>
+            <span class="status">{{ statusLabel(item.status) }}</span>
+          </div>
+          <div class="foot">
+            <span class="time">{{ t('portal.projectUpdatedAt') }} {{ formatDate(item.updatedAt) }}</span>
+            <el-button link type="danger" size="small" @click.stop="remove(item)">{{ t('portal.projectDelete') }}</el-button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <el-dialog v-model="createOpen" :title="t('portal.projectNew')" width="460px" append-to-body>
+      <div class="create-form">
+        <div class="field">
+          <label>{{ t('portal.projectTitleLabel') }}</label>
+          <el-input v-model="form.title" clearable :placeholder="t('portal.projectTitlePlaceholder')" @keyup.enter="submitCreate" />
+        </div>
+        <div class="field">
+          <label>{{ t('portal.projectSynopsisLabel') }}</label>
+          <el-input v-model="form.synopsis" type="textarea" :rows="2" :placeholder="t('portal.projectSynopsisPlaceholder')" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>{{ t('portal.projectAspect') }}</label>
+            <el-select v-model="form.aspectRatio" style="width: 100%">
+              <el-option v-for="item in ASPECTS" :key="item" :label="item" :value="item" />
+            </el-select>
+          </div>
+          <div class="field">
+            <label>{{ t('portal.projectTarget') }}</label>
+            <el-input-number v-model="form.targetDuration" :min="1" :max="600" controls-position="right" style="width: 100%" />
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="createOpen = false">{{ t('portal.projectCancel') }}</el-button>
+        <el-button type="primary" :disabled="!form.title.trim()" @click="submitCreate">{{ t('portal.projectCreate') }}</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Search } from '@element-plus/icons-vue'
+import { useI18n } from '@/i18n'
+import { createFromLegacyDraft, createProject, deleteProject, hasLegacyDraft, listProjects, projectStats, type LocalProject } from '@/utils/projectStore'
+
+const { t } = useI18n()
+const router = useRouter()
+const ASPECTS = ['16:9', '9:16', '1:1', '4:3', '21:9']
+
+const projects = ref<LocalProject[]>([])
+const keyword = ref('')
+const legacyReady = ref(false)
+const createOpen = ref(false)
+const form = reactive({ title: '', synopsis: '', aspectRatio: '16:9', targetDuration: 30 })
+
+const refresh = (): void => {
+  projects.value = listProjects()
+  legacyReady.value = hasLegacyDraft()
+}
+
+onMounted(refresh)
+
+const statsOf = projectStats
+
+const totalShots = computed(() => projects.value.reduce((sum, item) => sum + item.shots.length, 0))
+const totalSeconds = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).seconds, 0))
+
+const filtered = computed(() => {
+  const text = keyword.value.trim().toLowerCase()
+  if (!text) return projects.value
+  return projects.value.filter((item) => item.title.toLowerCase().includes(text) || item.code.toLowerCase().includes(text))
+})
+
+const statusLabel = (status: string): string => {
+  if (status === 'storyboard') return t('portal.projectStatusStoryboard')
+  if (status === 'done') return t('portal.projectStatusDone')
+  return t('portal.projectStatusDraft')
+}
+
+const formatDate = (value: string): string => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+const open = (item: LocalProject): void => {
+  router.push(`/portal/projects/${item.id}`)
+}
+
+const openCreate = (): void => {
+  form.title = ''
+  form.synopsis = ''
+  form.aspectRatio = '16:9'
+  form.targetDuration = 30
+  createOpen.value = true
+}
+
+const submitCreate = (): void => {
+  if (!form.title.trim()) return
+  const project = createProject({ title: form.title, synopsis: form.synopsis, aspectRatio: form.aspectRatio, targetDuration: form.targetDuration })
+  createOpen.value = false
+  ElMessage.success(t('portal.projectCreated'))
+  router.push(`/portal/projects/${project.id}`)
+}
+
+const importLegacy = (): void => {
+  const title = t('portal.projectImportTitle')
+  const project = createFromLegacyDraft(title)
+  if (!project) {
+    ElMessage.warning(t('portal.projectImportFailed'))
+    refresh()
+    return
+  }
+  ElMessage.success(t('portal.projectImported'))
+  router.push(`/portal/projects/${project.id}`)
+}
+
+const remove = async (item: LocalProject): Promise<void> => {
+  try {
+    await ElMessageBox.confirm(t('portal.projectDeleteConfirm'), item.title, {
+      confirmButtonText: t('portal.projectDelete'),
+      cancelButtonText: t('portal.projectCancel'),
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  deleteProject(item.id)
+  refresh()
+  ElMessage.success(t('portal.projectDeleted'))
+}
+</script>
+
+<style scoped>
+.proj-page {
+  width: 100%;
+}
+
+.proj-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
+  margin-bottom: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.proj-hero h1 {
+  margin: 8px 0 6px;
+  font-size: 26px;
+}
+
+.lead {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.desc {
+  margin: 0;
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+.mode-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.mode-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-pill);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.stat {
+  min-width: 88px;
+  padding: 12px 14px;
+  text-align: center;
+  background: var(--brand-soft);
+  border-radius: var(--radius);
+}
+
+.stat strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--brand);
+}
+
+.stat span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.proj-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search {
+  max-width: 320px;
+}
+
+.toolbar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.proj-card {
+  overflow: hidden;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.proj-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--brand-soft), var(--page-bg));
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  color: var(--ink-3);
+}
+
+.cover-fallback span {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.cover-fallback em {
+  font-size: 12px;
+  font-style: normal;
+}
+
+.shot-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-pill);
+}
+
+.body {
+  padding: 12px 14px 14px;
+}
+
+.body h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.code {
+  font-family: var(--font-mono, monospace);
+}
+
+.status {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.time {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.create-form .field {
+  margin-bottom: 14px;
+}
+
+.create-form .field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.create-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .proj-hero {
+    flex-direction: column;
+  }
+  .proj-toolbar {
+    flex-wrap: wrap;
+  }
+}
+</style>
