@@ -198,6 +198,21 @@ const libraryPath = (libId: string, no: number): string[] => {
   return entry ? [entry.dimension, String(entry.no)] : []
 }
 
+/** 空白锁定区：首次打开、草稿损坏或用户清空后的初始状态 */
+export const emptyLock = (): ShotLock => ({
+  project: '',
+  characterAnchor: '',
+  stylePath: [],
+  costumePath: [],
+  characterNos: [],
+  sceneNos: [],
+  compositionNos: [],
+  lightNos: [],
+  cameraNos: [],
+  special: '',
+  referenceImages: '',
+})
+
 export const emptyShot = (index: number): ShotRow => ({
   id: shotId(index),
   name: '',
@@ -227,7 +242,8 @@ export const normalizeShotDraft = (raw: unknown): { lock: ShotLock; shots: ShotR
   const draft = raw as Record<string, unknown>
   if (!Array.isArray(draft.shots)) return null
   const source = (draft.lock && typeof draft.lock === 'object' ? draft.lock : {}) as Record<string, unknown>
-  const fallback = sampleLock()
+  // 缺字段时回退到空白，避免坏草稿又变回「默认填入示例提示词」
+  const fallback = emptyLock()
   const lock: ShotLock = {
     project: asText(source.project ?? fallback.project),
     characterAnchor: asText(source.characterAnchor ?? fallback.characterAnchor),

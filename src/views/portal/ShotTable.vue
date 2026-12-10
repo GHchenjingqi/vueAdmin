@@ -29,6 +29,50 @@
 
     <div class="shot-workspace">
       <div class="shot-main">
+        <section ref="genRef" class="shot-card shot-gen">
+          <div class="shot-card-head">
+            <div>
+              <h2>{{ t('portal.shotGenTitle') }}</h2>
+              <p>{{ t('portal.shotGenTip') }}</p>
+            </div>
+            <span class="lock-badge">{{ t('portal.shotGenBadge') }}</span>
+          </div>
+
+          <div class="shot-fields gen-grid">
+            <div class="field full">
+              <label>{{ t('portal.shotGenStory') }}</label>
+              <el-input v-model="genStory" type="textarea" :rows="2" clearable :placeholder="t('portal.shotGenStoryPlaceholder')" />
+            </div>
+            <div class="field">
+              <label>{{ t('portal.shotGenPreset') }}</label>
+              <el-select v-model="genPresetId" clearable filterable :placeholder="genPlaceholder" style="width: 100%">
+                <el-option v-for="preset in presets" :key="preset.id" :label="preset.name" :value="preset.id">
+                  <span>{{ preset.name }}</span>
+                  <span class="gen-option-tip">{{ preset.summary }}</span>
+                </el-option>
+              </el-select>
+            </div>
+            <div class="field">
+              <label>{{ t('portal.shotGenSubject') }}</label>
+              <el-input v-model="genSubject" clearable :placeholder="t('portal.shotGenSubjectPlaceholder')" />
+            </div>
+          </div>
+
+          <div v-if="genStory.trim()" class="gen-recommend">
+            {{ t('portal.shotGenRecommend') }} ·
+            <strong>{{ recommendedPreset.name }}</strong>
+            · {{ recommendedPreset.summary }}
+          </div>
+          <div class="gen-actions">
+            <el-button type="primary" :icon="MagicStick" :disabled="!genStory.trim()" @click="generate">{{ t('portal.shotGenSubmit') }}</el-button>
+            <el-button @click="fillDemo">{{ t('portal.shotGenDemo') }}</el-button>
+            <span class="gen-hint">{{ t('portal.shotGenHint') }}</span>
+          </div>
+          <div v-if="genMatched.length" class="gen-matched">
+            <span v-for="line in genMatched" :key="line" class="locked-chip">{{ line }}</span>
+          </div>
+        </section>
+
         <section class="shot-card shot-lock">
           <div class="shot-card-head">
             <div>
@@ -185,7 +229,13 @@
             </div>
           </div>
 
-          <el-empty v-if="!shots.length" :description="t('portal.shotEmpty')" />
+          <el-empty v-if="!shots.length" :description="t('portal.shotEmpty')">
+            <div class="shot-empty-actions">
+              <el-button type="primary" :icon="MagicStick" @click="scrollToGenerator">{{ t('portal.shotGenEmptyAction') }}</el-button>
+              <el-button :icon="Plus" @click="addShot">{{ t('portal.shotAdd') }}</el-button>
+              <el-button @click="resetSample">{{ t('portal.shotReset') }}</el-button>
+            </div>
+          </el-empty>
         </section>
       </div>
 
@@ -249,10 +299,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { ArrowUp, ArrowDown, Delete, DocumentCopy, Plus } from '@element-plus/icons-vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowUp, ArrowDown, Delete, DocumentCopy, MagicStick, Plus } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
+import { shotPresets, recommendPreset } from '@/data/shotPresets'
+import { generateShotTable } from '@/utils/shotGenerator'
 import { copyText } from '@/utils/clipboard'
 import { downloadBlob } from '@/utils/download'
 import { libraryCascaderOptions, styleGroupedOptions } from '@/utils/promptComposer'
@@ -261,6 +313,7 @@ import {
   buildBase,
   buildExport,
   compileShots,
+  emptyLock,
   emptyShot,
   lockSummary,
   normalizeShotDraft,
@@ -275,10 +328,88 @@ import {
 const { t } = useI18n()
 const DRAFT_KEY = 'portal-shot-table-draft-v1'
 
-const lock = reactive<ShotLock>(sampleLock())
-const shots = ref<ShotRow[]>(sampleShots())
+/** 旧版本把示例直接写进草稿；这类从未编辑过的演示草稿不再自动恢复 */
+const isPristineSample = (draft: { lock: ShotLock; shots: ShotRow[] }): boolean => {
+  const samples = sampleShots()
+  return (
+    draft.lock.project === sampleLock().project &&
+    draft.shots.length === samples.length &&
+    draft.shots.every((row, index) => row.name === samples[index].name && row.actionPrompt === samples[index].actionPrompt)
+  )
+}
+
+/** 只在组件创建时同步读一次；坏草稿与纯示例草稿一律回退到空白 */
+const readInitialDraft = (): { lock: ShotLock; shots: ShotRow[] } | null => {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(DRAFT_KEY)
+  } catch {
+    return null
+  }
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    const draft = normalizeShotDraft(parsed)
+    // auto 标记表示由新版自动保存写入；旧版草稿若只是未编辑过的示例则丢弃
+    if (!draft || (parsed?.auto !== true && isPristineSample(draft))) {
+      try {
+        localStorage.removeItem(DRAFT_KEY)
+      } catch {
+        // 存储不可用时忽略，页面仍以空白开始
+      }
+      return null
+    }
+    return draft
+  } catch {
+    return null
+  }
+}
+
+const initialDraft = readInitialDraft()
+const lock = reactive<ShotLock>(initialDraft?.lock ?? emptyLock())
+const shots = ref<ShotRow[]>(initialDraft?.shots ?? [])
 const moreOpen = ref(false)
 const previewMode = ref('all')
+
+/** 一句话生成器的输入不写入草稿：刷新后不默认替用户填任何提示词 */
+const genRef = ref<HTMLElement | null>(null)
+const genStory = ref('')
+const genPresetId = ref('')
+const genSubject = ref('')
+const genMatched = ref<string[]>([])
+const presets = shotPresets
+const recommendedPreset = computed(() => recommendPreset(genStory.value))
+const genPlaceholder = computed(() => `${t('portal.shotGenPresetPlaceholder')} ${recommendedPreset.value.name}`)
+
+const scrollToGenerator = (): void => genRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+
+const fillDemo = (): void => {
+  genStory.value = t('portal.shotGenDemoText')
+  genPresetId.value = ''
+  genSubject.value = ''
+  scrollToGenerator()
+}
+
+const generate = async (): Promise<void> => {
+  if (!genStory.value.trim()) return
+  if (shots.value.length) {
+    try {
+      await ElMessageBox.confirm(t('portal.shotGenOverwrite'), t('portal.shotGenOverwriteTitle'), {
+        confirmButtonText: t('portal.shotGenConfirm'),
+        cancelButtonText: t('portal.shotGenCancel'),
+        type: 'warning',
+      })
+    } catch {
+      return
+    }
+  }
+  const result = generateShotTable({ story: genStory.value, presetId: genPresetId.value, subject: genSubject.value }, lock)
+  Object.assign(lock, result.lock)
+  shots.value = result.shots
+  genMatched.value = result.matched
+  previewMode.value = 'all'
+  ElMessage.success(`${result.shots.length} ${t('portal.shotGenDone')}`)
+}
 
 const costumeOptions = costumeCascaderOptions
 const styleOptions = styleGroupedOptions
@@ -362,7 +493,7 @@ const exportCsv = (): void => {
 
 const saveDraft = (): void => {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ lock, shots: shots.value }))
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ auto: true, lock, shots: shots.value }))
     ElMessage.success(t('portal.shotSaved'))
   } catch {
     ElMessage.error(t('portal.shotSaveFailed'))
@@ -399,6 +530,30 @@ const resetSample = (): void => {
   previewMode.value = 'all'
   ElMessage.success(t('portal.shotLoaded'))
 }
+
+/** 编辑内容自动写入本地草稿，防抖避免每个按键都触发写入 */
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+const persistDraft = (): void => {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ auto: true, lock, shots: shots.value }))
+  } catch {
+    // 自动保存失败不弹窗打扰；手动保存按钮会给出明确提示
+  }
+}
+
+watch(
+  [lock, shots],
+  () => {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = setTimeout(persistDraft, 400)
+  },
+  { deep: true },
+)
+
+onBeforeUnmount(() => {
+  if (saveTimer) clearTimeout(saveTimer)
+  persistDraft()
+})
 </script>
 
 <style scoped>
@@ -535,6 +690,52 @@ const resetSample = (): void => {
   font-size: 12px;
   line-height: 1.7;
   color: var(--ink-3);
+}
+
+.shot-gen {
+  border-color: var(--brand);
+}
+
+.gen-option-tip {
+  margin-left: 10px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.gen-recommend {
+  margin-top: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
+}
+
+.gen-recommend strong {
+  color: var(--brand);
+}
+
+.gen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.gen-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.gen-matched {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
 }
 
 .shot-lock {
@@ -771,5 +972,12 @@ const resetSample = (): void => {
   .shot-row-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.shot-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
 }
 </style>

@@ -135,6 +135,8 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
   const lightEntries = input.lightNos.map((no) => findEntry('lightcolor', no)).filter(Boolean) as PromptLibraryEntry[]
   const cameraEntries = input.cameraNos.map((no) => findEntry('camera', no)).filter(Boolean) as PromptLibraryEntry[]
   const special = input.special.trim()
+  // 中文主体 / 特殊要求只进中文基底；英文基底由各素材库的英文条目组成
+  const hasCjk = (text: string): boolean => /[\u4e00-\u9fff]/.test(text)
 
   // —— 各段中文/英文 ——
   const styleZh = styleEntry ? styleEntry.promptZh : STYLE_FALLBACK_ZH
@@ -152,7 +154,7 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
   }
   if (subject) {
     personZhParts.unshift(subject)
-    personEnParts.unshift(subject)
+    if (!hasCjk(subject)) personEnParts.unshift(subject)
   }
 
   const sceneZh = joinZh(sceneEntries.map((entry) => entry.promptZh))
@@ -180,7 +182,7 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
     joinEn(compositionEntries.map((entry) => entry.promptEn)),
     joinEn(lightEntries.map((entry) => entry.promptEn)),
     cameraEn || CAMERA_FALLBACK_EN,
-    special,
+    hasCjk(special) ? '' : special,
   ])
 
   // —— 负向词：通用 + 服饰定向 + 素材定向 + 古风题材（执行文档 7.2 / 7.5） ——
