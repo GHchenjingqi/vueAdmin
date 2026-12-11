@@ -7,7 +7,7 @@
         <p class="lead">{{ t('portal.projectSubtitle') }}</p>
         <p class="desc">{{ t('portal.projectDesc') }}</p>
         <div class="mode-line">
-          <span class="mode-badge">{{ t('portal.wbLocalMode') }}</span>
+          <span class="mode-badge">{{ mode === 'remote' ? t('portal.wbRemoteMode') : t('portal.wbLocalMode') }}</span>
           <span>{{ t('portal.projectLocalTip') }}</span>
         </div>
       </div>
@@ -129,10 +129,7 @@ import { useI18n } from '@/i18n'
 import { projectApi, projectApiAvailable } from '@/api/project'
 import {
   createFromLegacyDraft,
-  createProject,
-  deleteProject,
   hasLegacyDraft,
-  listProjects,
   markImported,
   projectStats,
   readImportedMap,
@@ -140,6 +137,7 @@ import {
   type ImportedMap,
   type LocalProject,
 } from '@/utils/projectStore'
+import { createProject, deleteProject, detectProjectMode, listProjects, type ProjectMode } from '@/utils/projectRepository'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -152,19 +150,21 @@ const createOpen = ref(false)
 const form = reactive({ title: '', synopsis: '', aspectRatio: '16:9', targetDuration: 30 })
 
 const importedMap = ref<ImportedMap>({})
+const mode = ref<ProjectMode>('local')
 const cloudAvailable = ref(false)
 const cloudImportOpen = ref(false)
 const selectedIds = ref<string[]>([])
 const importing = ref(false)
 
-const refresh = (): void => {
-  projects.value = listProjects()
+const refresh = async (): Promise<void> => {
+  mode.value = await detectProjectMode()
+  projects.value = await listProjects(mode.value)
   legacyReady.value = hasLegacyDraft()
   importedMap.value = readImportedMap()
 }
 
 onMounted(() => {
-  refresh()
+  void refresh()
   projectApiAvailable().then((ok) => {
     cloudAvailable.value = ok
   })
@@ -175,7 +175,7 @@ const statsOf = projectStats
 const totalShots = computed(() => projects.value.reduce((sum, item) => sum + item.shots.length, 0))
 const totalSeconds = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).seconds, 0))
 
-const cloudReady = computed(() => cloudAvailable.value)
+const cloudReady = computed(() => cloudAvailable.value && mode.value === 'local')
 const isImported = (id: string): boolean => Boolean(importedMap.value[id])
 const pendingCount = computed(() => projects.value.filter((item) => !isImported(item.id)).length)
 
@@ -210,12 +210,21 @@ const openCreate = (): void => {
   createOpen.value = true
 }
 
-const submitCreate = (): void => {
+const submitCreate = async (): Promise<void> => {
   if (!form.title.trim()) return
-  const project = createProject({ title: form.title, synopsis: form.synopsis, aspectRatio: form.aspectRatio, targetDuration: form.targetDuration })
-  createOpen.value = false
-  ElMessage.success(t('portal.projectCreated'))
-  router.push(`/portal/projects/${project.id}`)
+  try {
+    const project = await createProject(mode.value, {
+      title: form.title,
+      synopsis: form.synopsis,
+      aspectRatio: form.aspectRatio,
+      targetDuration: form.targetDuration,
+    })
+    createOpen.value = false
+    ElMessage.success(t('portal.projectCreated'))
+    router.push(`/portal/projects/${project.id}`)
+  } catch {
+    ElMessage.error(t('portal.projectRemoteFailed'))
+  }
 }
 
 const importLegacy = (): void => {
@@ -223,7 +232,7 @@ const importLegacy = (): void => {
   const project = createFromLegacyDraft(title)
   if (!project) {
     ElMessage.warning(t('portal.projectImportFailed'))
-    refresh()
+    void refresh()
     return
   }
   ElMessage.success(t('portal.projectImported'))
@@ -273,8 +282,13 @@ const remove = async (item: LocalProject): Promise<void> => {
   } catch {
     return
   }
-  deleteProject(item.id)
-  refresh()
+  try {
+    await deleteProject(mode.value, item.id)
+  } catch {
+    ElMessage.error(t('portal.projectRemoteFailed'))
+    return
+  }
+  await refresh()
   ElMessage.success(t('portal.projectDeleted'))
 }
 </script>

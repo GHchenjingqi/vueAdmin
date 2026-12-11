@@ -6,7 +6,6 @@
  * 避免切换期出现空白页。
  */
 import request from '@/utils/request'
-import type { PaginatedData } from '@/types/response'
 import type { ShotLock, ShotRow } from '@/utils/shotTable'
 
 export type ProjectStatus = 'draft' | 'storyboard' | 'generating' | 'review' | 'done' | 'archived'
@@ -54,6 +53,14 @@ export interface VideoShot {
   version: number
   createdAt: string
   updatedAt: string
+}
+
+/** 后端 listProjects 返回 { list, total, page, pageSize }，不是分页通用结构的 rows */
+export interface ProjectListData {
+  list: VideoProject[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 export interface ProjectDetail {
@@ -106,7 +113,7 @@ export interface CompiledShotResult {
 
 export const projectApi = {
   list(params?: { page?: number; pageSize?: number; status?: ProjectStatus }) {
-    return request.get<PaginatedData<VideoProject>>('/projects', { params })
+    return request.get<ProjectListData>('/projects', { params })
   },
   detail(id: number | string, withRelated: Array<'shots' | 'assets'> = ['shots']) {
     return request.get<ProjectDetail>(`/projects/${id}`, { params: { with: withRelated.join(',') } })

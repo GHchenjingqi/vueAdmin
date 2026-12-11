@@ -97,10 +97,9 @@ const routes = [
         meta: { title: '提示词素材库' },
       },
       {
+        // 旧镜头表已由项目工作台取代，保留地址兼容旧书签/外链
         path: 'shots',
-        name: 'PortalShots',
-        component: () => import('@/views/portal/ShotTable.vue'),
-        meta: { title: '镜头表' },
+        redirect: { name: 'PortalProjects' },
       },
       {
         path: 'projects',

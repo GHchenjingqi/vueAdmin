@@ -1871,7 +1871,8 @@
     "cloudImportDone": "Imported",
     "cloudImportSuccess": "Imported to cloud:",
     "cloudImportPartial": "Finished. Succeeded / failed:",
-    "cloudImportNoPending": "No pending local projects"
+    "cloudImportNoPending": "No pending local projects",
+    "projectRemoteFailed": "Cloud project operation failed; local data is preserved"
   },
   "skill": {
     "manageTitle": "Skills Upload Management",

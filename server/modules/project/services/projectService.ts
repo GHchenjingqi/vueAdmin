@@ -127,14 +127,18 @@ export async function createProject(input: ProjectInput, ownerId: number) {
   return { projectId: project.id, code: project.code }
 }
 
-export async function updateProject(id: number, input: Partial<ProjectInput> & { status?: ProjectStatus; version?: number }, ownerId: number) {
+export async function updateProject(
+  id: number,
+  input: Partial<ProjectInput> & { status?: ProjectStatus; version?: number; lockSnapshot?: Record<string, unknown> },
+  ownerId: number,
+) {
   const project = await VideoProject.findOne({ where: { id, isDeleted: 0 } })
   if (!project) throw new AppError(404, '项目不存在')
   if (project.ownerId !== ownerId) throw new AppError(403, '只有创建者可以修改项目')
   await assertVersion(project, input.version)
 
   const patch: any = {}
-  for (const key of ['title', 'synopsis', 'aspectRatio', 'fps', 'targetDuration', 'styleAssetId', 'costumeAssetId', 'status'] as const) {
+  for (const key of ['title', 'synopsis', 'aspectRatio', 'fps', 'targetDuration', 'styleAssetId', 'costumeAssetId', 'status', 'lockSnapshot'] as const) {
     if (input[key] !== undefined) patch[key] = input[key]
   }
   if (patch.title !== undefined) {

@@ -1,6 +1,6 @@
 <template>
   <div v-if="project" class="wb-page">
-    <ProjectHeader :project="project" :stats="stats" mode="local" :saving="saving" @back="backToList" @save="saveNow" @export="exportAs" />
+    <ProjectHeader :project="project" :stats="stats" :mode="mode" :saving="saving" @back="backToList" @save="saveNow" @export="exportAs" />
 
     <div class="wb-grid">
       <aside class="wb-col wb-left">
@@ -101,7 +101,8 @@ import { shotPresets, recommendPreset } from '@/data/shotPresets'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { downloadBlob } from '@/utils/download'
 import { buildBase, buildExport, compileShots, emptyShot, lockSummary, shotId, shotsToCsv } from '@/utils/shotTable'
-import { getProject, saveProject, type LocalProject } from '@/utils/projectStore'
+import { type LocalProject } from '@/utils/projectStore'
+import { detectProjectMode, getProject, saveProject, type ProjectMode } from '@/utils/projectRepository'
 import ProjectHeader from './components/project/ProjectHeader.vue'
 import LockPanel from './components/project/LockPanel.vue'
 import ShotGrid from './components/project/ShotGrid.vue'
@@ -112,6 +113,7 @@ const route = useRoute()
 const router = useRouter()
 
 const project = ref<LocalProject | null>(null)
+const mode = ref<ProjectMode>('local')
 const selectedId = ref('')
 const saving = ref(false)
 
@@ -123,14 +125,22 @@ const presets = shotPresets
 const recommendedPreset = computed(() => recommendPreset(genStory.value))
 const genPlaceholder = computed(() => `${t('portal.shotGenPresetPlaceholder')} ${recommendedPreset.value.name}`)
 
-const load = (): void => {
+const load = async (): Promise<void> => {
+  mode.value = await detectProjectMode()
   const id = String(route.params.id || '')
-  project.value = getProject(id)
+  project.value = await getProject(mode.value, id)
   selectedId.value = project.value?.shots[0]?.id ?? ''
 }
 
-onMounted(load)
-watch(() => route.params.id, load)
+onMounted(() => {
+  void load()
+})
+watch(
+  () => route.params.id,
+  () => {
+    void load()
+  },
+)
 
 const stats = computed(() => ({
   shots: project.value?.shots.length ?? 0,
@@ -250,26 +260,51 @@ const exportAs = (kind: 'json' | 'csv'): void => {
   ElMessage.success(t('portal.shotExported'))
 }
 
-const saveNow = (): void => {
-  if (!project.value) return
-  const next = saveProject({ ...project.value })
-  project.value.updatedAt = next.updatedAt
-  ElMessage.success(t('portal.shotSaved'))
-}
-
-/** 编辑后自动保存：500ms 防抖，写入时用 persisting 阻断回环 */
-let timer: ReturnType<typeof setTimeout> | undefined
-let persisting = false
-const persist = (): void => {
-  if (!project.value) return
+const applySaved = (next: LocalProject): void => {
+  if (!project.value || project.value.id !== next.id) return
   persisting = true
-  saving.value = true
-  const next = saveProject({ ...project.value })
+  project.value.remoteVersion = next.remoteVersion
+  project.value.remoteShotIds = next.remoteShotIds
   project.value.updatedAt = next.updatedAt
   nextTick(() => {
     persisting = false
-    saving.value = false
   })
+}
+
+const saveNow = async (): Promise<void> => {
+  if (!project.value) return
+  saving.value = true
+  try {
+    const next = await saveProject(mode.value, JSON.parse(JSON.stringify(project.value)) as LocalProject)
+    applySaved(next)
+    ElMessage.success(t('portal.shotSaved'))
+  } catch {
+    ElMessage.error(t('portal.projectRemoteFailed'))
+  } finally {
+    saving.value = false
+  }
+}
+
+/** 编辑后自动保存：500ms 防抖，远程写入串行化，persisting 阻断回环 */
+let timer: ReturnType<typeof setTimeout> | undefined
+let persisting = false
+let savingQueue: Promise<void> = Promise.resolve()
+const persist = (): void => {
+  if (!project.value) return
+  const snapshot = JSON.parse(JSON.stringify(project.value)) as LocalProject
+  savingQueue = savingQueue
+    .catch(() => undefined)
+    .then(async () => {
+      saving.value = true
+      try {
+        const next = await saveProject(mode.value, snapshot)
+        applySaved(next)
+      } catch {
+        ElMessage.error(t('portal.projectRemoteFailed'))
+      } finally {
+        saving.value = false
+      }
+    })
 }
 
 watch(
@@ -284,7 +319,7 @@ watch(
 
 onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
-  if (project.value) saveProject({ ...project.value })
+  if (project.value) persist()
 })
 
 const backToList = (): void => {

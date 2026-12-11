@@ -27,6 +27,10 @@ export interface LocalProject {
   shots: ShotRow[]
   createdAt: string
   updatedAt: string
+  /** 远程模式：服务端项目版本，保存时用于乐观锁 */
+  remoteVersion?: number
+  /** 远程模式：与 shots 顺序一一对应的服务端镜头 id，保存时按序同步 */
+  remoteShotIds?: number[]
 }
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value : value === null || value === undefined ? '' : String(value))
@@ -69,6 +73,8 @@ const normalizeProject = (raw: unknown): LocalProject | null => {
     shots: draft.shots,
     createdAt: asText(item.createdAt) || now,
     updatedAt: asText(item.updatedAt) || now,
+    remoteVersion: typeof item.remoteVersion === 'number' ? item.remoteVersion : undefined,
+    remoteShotIds: Array.isArray(item.remoteShotIds) ? item.remoteShotIds.map(Number).filter((id) => Number.isFinite(id) && id > 0) : undefined,
   }
 }
 

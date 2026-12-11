@@ -205,6 +205,15 @@ describe('projectService 项目与镜头链路', () => {
     expect(updated.version).toBe(2)
   })
 
+  it('更新项目时保存锁定区快照（远程模式工作台必需）', async () => {
+    const created = await createProject({ title: '远程保存' }, 7)
+    const lockSnapshot = { characterAnchor: '同一位女子', stylePath: ['写实', '电影'] }
+    const updated = await updateProject(created.projectId, { lockSnapshot }, 7)
+    const row = await VideoProject.findOne({ where: { id: created.projectId } })
+    expect((row as any).lockSnapshot).toMatchObject(lockSnapshot)
+    expect(updated.version).toBe(2)
+  })
+
   it('绑定、改锁定项、解绑与镜头排序均递增项目版本', async () => {
     const created = await createProject({ title: '版本测试' }, 7)
     const pid = created.projectId

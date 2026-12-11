@@ -1871,7 +1871,8 @@
     "cloudImportDone": "已导入",
     "cloudImportSuccess": "已导入云端项目：",
     "cloudImportPartial": "导入完成，成功 / 失败：",
-    "cloudImportNoPending": "没有待导入的本地项目"
+    "cloudImportNoPending": "没有待导入的本地项目",
+    "projectRemoteFailed": "云端项目操作失败，已保留本地数据"
   },
   "skill": {
     "manageTitle": "Skills 上传管理",

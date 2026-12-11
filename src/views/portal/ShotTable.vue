@@ -1,3 +1,4 @@
+<!-- 已弃用：镜头表能力已迁入 ProjectWorkbench.vue，本页仅保留作历史兼容，勿再新增功能 -->
 <template>
   <div class="shot-page">
     <section class="shot-hero">

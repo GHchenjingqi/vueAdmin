@@ -81,10 +81,6 @@
             <el-icon><Files /></el-icon>
             <span>{{ t('portal.projectNav') }}</span>
           </router-link>
-          <router-link to="/portal/shots" class="side-nav-item">
-            <el-icon><Film /></el-icon>
-            <span>{{ t('portal.shotNav') }}</span>
-          </router-link>
           <router-link to="/portal/publish" class="side-nav-item">
             <el-icon><EditPen /></el-icon>
             <span>{{ t('portal.navPublish') }}</span>
@@ -139,7 +135,6 @@ import {
   Tickets,
   Brush,
   Collection,
-  Film,
 } from '@element-plus/icons-vue'
 import { authApi } from '@/api'
 import { useUserStore } from '@/stores'
