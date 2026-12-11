@@ -7,6 +7,7 @@
  */
 import request from '@/utils/request'
 import type { PaginatedData } from '@/types/response'
+import type { ShotLock, ShotRow } from '@/utils/shotTable'
 
 export type ProjectStatus = 'draft' | 'storyboard' | 'generating' | 'review' | 'done' | 'archived'
 export type ShotStatus = 'draft' | 'compiled' | 'generated' | 'locked'
@@ -81,6 +82,18 @@ export interface ShotInput {
   negativePrompt?: string | null
 }
 
+/** 本地项目导入云端的草稿：对齐后端 importLock 的 { lock, shots } 入参 */
+export interface ImportDraft {
+  lock: ShotLock
+  shots: ShotRow[]
+}
+
+export interface ImportLockResult {
+  projectId: number
+  code: string
+  shots: number
+}
+
 export interface CompiledShotResult {
   promptZh: string
   promptEn: string
@@ -125,8 +138,8 @@ export const projectApi = {
   compileShot(shotId: number | string) {
     return request.post<CompiledShotResult>(`/shots/${shotId}/compile`, {})
   },
-  importLock(title: string, draft: unknown) {
-    return request.post<{ projectId: number; code: string; shots: number }>('/projects/import-lock', { title, draft })
+  importLock(title: string, draft: ImportDraft) {
+    return request.post<ImportLockResult>('/projects/import-lock', { title, draft })
   },
 }
 

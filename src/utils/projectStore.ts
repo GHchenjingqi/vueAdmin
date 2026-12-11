@@ -181,3 +181,57 @@ export const toImportPayload = (project: LocalProject): { lock: ShotLock; shots:
   lock: project.lock,
   shots: project.shots,
 })
+
+/** 本地项目 → 云端项目的导入映射，用于标记已导入并保证重复导入幂等 */
+export const IMPORTED_KEY = 'portal-projects-imported-v1'
+
+export interface ImportedProject {
+  projectId: number
+  code: string
+  importedAt: string
+}
+
+export type ImportedMap = Record<string, ImportedProject>
+
+const asImportedProject = (raw: unknown): ImportedProject | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const item = raw as Record<string, unknown>
+  const projectId = Number(item.projectId)
+  if (!Number.isFinite(projectId) || projectId <= 0) return null
+  return { projectId, code: asText(item.code), importedAt: asText(item.importedAt) }
+}
+
+export const readImportedMap = (): ImportedMap => {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(IMPORTED_KEY)
+  } catch {
+    return {}
+  }
+  if (!raw) return {}
+  try {
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const result: ImportedMap = {}
+    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const item = asImportedProject(value)
+      if (item) result[id] = item
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
+export const markImported = (localId: string, result: { projectId: number; code: string }): ImportedMap => {
+  const next: ImportedMap = {
+    ...readImportedMap(),
+    [localId]: { projectId: result.projectId, code: result.code, importedAt: new Date().toISOString() },
+  }
+  try {
+    localStorage.setItem(IMPORTED_KEY, JSON.stringify(next))
+  } catch {
+    // 存储不可用时保留本次会话的映射
+  }
+  return next
+}

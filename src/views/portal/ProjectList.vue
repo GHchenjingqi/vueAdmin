@@ -31,6 +31,9 @@
       <el-input v-model="keyword" class="search" clearable :placeholder="t('portal.projectSearch')" :prefix-icon="Search" />
       <div class="toolbar-actions">
         <el-button v-if="legacyReady" @click="importLegacy">{{ t('portal.projectImport') }}</el-button>
+        <el-button v-if="cloudReady && pendingCount" type="success" plain :icon="Upload" :loading="importing" @click="openCloudImport">
+          {{ t('portal.cloudImportBtn') }}
+        </el-button>
         <el-button type="primary" :icon="Plus" @click="openCreate">{{ t('portal.projectNew') }}</el-button>
       </div>
     </section>
@@ -95,6 +98,25 @@
         <el-button type="primary" :disabled="!form.title.trim()" @click="submitCreate">{{ t('portal.projectCreate') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="cloudImportOpen" :title="t('portal.cloudImportTitle')" width="560px" append-to-body>
+      <p class="cloud-tip">{{ t('portal.cloudImportTip') }}</p>
+      <el-checkbox-group v-model="selectedIds" class="cloud-list">
+        <div v-for="item in projects" :key="item.id" class="cloud-row" :class="{ done: isImported(item.id) }">
+          <el-checkbox :value="item.id" :disabled="isImported(item.id)">
+            <span class="cloud-name">{{ item.title }}</span>
+          </el-checkbox>
+          <span class="cloud-meta">{{ item.code }} · {{ statsOf(item).shots }} {{ t('portal.wbShotUnit') }}</span>
+          <span v-if="isImported(item.id)" class="cloud-done">{{ t('portal.cloudImportDone') }} #{{ importedMap[item.id].projectId }}</span>
+        </div>
+      </el-checkbox-group>
+      <template #footer>
+        <el-button @click="cloudImportOpen = false">{{ t('portal.projectCancel') }}</el-button>
+        <el-button type="primary" :loading="importing" :disabled="!selectedIds.length" @click="submitCloudImport">
+          {{ t('portal.cloudImportSubmit') }}（{{ selectedIds.length }}）
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -102,9 +124,22 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search } from '@element-plus/icons-vue'
+import { Plus, Search, Upload } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
-import { createFromLegacyDraft, createProject, deleteProject, hasLegacyDraft, listProjects, projectStats, type LocalProject } from '@/utils/projectStore'
+import { projectApi, projectApiAvailable } from '@/api/project'
+import {
+  createFromLegacyDraft,
+  createProject,
+  deleteProject,
+  hasLegacyDraft,
+  listProjects,
+  markImported,
+  projectStats,
+  readImportedMap,
+  toImportPayload,
+  type ImportedMap,
+  type LocalProject,
+} from '@/utils/projectStore'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -116,17 +151,33 @@ const legacyReady = ref(false)
 const createOpen = ref(false)
 const form = reactive({ title: '', synopsis: '', aspectRatio: '16:9', targetDuration: 30 })
 
+const importedMap = ref<ImportedMap>({})
+const cloudAvailable = ref(false)
+const cloudImportOpen = ref(false)
+const selectedIds = ref<string[]>([])
+const importing = ref(false)
+
 const refresh = (): void => {
   projects.value = listProjects()
   legacyReady.value = hasLegacyDraft()
+  importedMap.value = readImportedMap()
 }
 
-onMounted(refresh)
+onMounted(() => {
+  refresh()
+  projectApiAvailable().then((ok) => {
+    cloudAvailable.value = ok
+  })
+})
 
 const statsOf = projectStats
 
 const totalShots = computed(() => projects.value.reduce((sum, item) => sum + item.shots.length, 0))
 const totalSeconds = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).seconds, 0))
+
+const cloudReady = computed(() => cloudAvailable.value)
+const isImported = (id: string): boolean => Boolean(importedMap.value[id])
+const pendingCount = computed(() => projects.value.filter((item) => !isImported(item.id)).length)
 
 const filtered = computed(() => {
   const text = keyword.value.trim().toLowerCase()
@@ -177,6 +228,39 @@ const importLegacy = (): void => {
   }
   ElMessage.success(t('portal.projectImported'))
   router.push(`/portal/projects/${project.id}`)
+}
+
+const openCloudImport = (): void => {
+  selectedIds.value = projects.value.filter((item) => !isImported(item.id)).map((item) => item.id)
+  cloudImportOpen.value = true
+}
+
+const submitCloudImport = async (): Promise<void> => {
+  if (importing.value || !selectedIds.value.length) return
+  importing.value = true
+  let succeeded = 0
+  let failed = 0
+  try {
+    for (const id of selectedIds.value) {
+      // 幂等：其他标签页可能已导入同一项目
+      if (isImported(id)) continue
+      const project = projects.value.find((item) => item.id === id)
+      if (!project) continue
+      try {
+        const res = await projectApi.importLock(project.title, toImportPayload(project))
+        importedMap.value = markImported(id, res.data)
+        succeeded++
+      } catch {
+        failed++
+      }
+    }
+    cloudImportOpen.value = false
+    if (failed > 0) ElMessage.warning(`${t('portal.cloudImportPartial')} ${succeeded} / ${failed}`)
+    else if (succeeded > 0) ElMessage.success(`${t('portal.cloudImportSuccess')} ${succeeded}`)
+    else ElMessage.info(t('portal.cloudImportNoPending'))
+  } finally {
+    importing.value = false
+  }
 }
 
 const remove = async (item: LocalProject): Promise<void> => {
@@ -433,6 +517,51 @@ const remove = async (item: LocalProject): Promise<void> => {
   display: flex;
   gap: 10px;
   justify-content: center;
+}
+
+.cloud-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.cloud-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.cloud-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.cloud-row.done {
+  opacity: 0.65;
+}
+
+.cloud-name {
+  font-weight: 600;
+}
+
+.cloud-meta {
+  margin-left: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.cloud-done {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--success, #67c23a);
 }
 
 @media (max-width: 720px) {

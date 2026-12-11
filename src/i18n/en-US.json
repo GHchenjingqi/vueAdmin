@@ -1863,7 +1863,15 @@
     "wbGenerateTip": "Generation lands in P7; prompts only for now",
     "wbGenerateStage": "Available in P7",
     "wbTimeline": "Timeline",
-    "wbOverTarget": "Over target by"
+    "wbOverTarget": "Over target by",
+    "cloudImportBtn": "Import to cloud",
+    "cloudImportTitle": "Import local projects to cloud",
+    "cloudImportTip": "Only projects not yet imported are sent. Imported ones are marked locally and skipped on later runs. Sign-in and a reachable cloud project API are required.",
+    "cloudImportSubmit": "Import selected",
+    "cloudImportDone": "Imported",
+    "cloudImportSuccess": "Imported to cloud:",
+    "cloudImportPartial": "Finished. Succeeded / failed:",
+    "cloudImportNoPending": "No pending local projects"
   },
   "skill": {
     "manageTitle": "Skills Upload Management",

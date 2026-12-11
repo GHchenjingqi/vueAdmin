@@ -1863,7 +1863,15 @@
     "wbGenerateTip": "生成能力在 P7 接入，当前仅输出提示词",
     "wbGenerateStage": "P7 阶段开放",
     "wbTimeline": "时间轴",
-    "wbOverTarget": "超出目标时长"
+    "wbOverTarget": "超出目标时长",
+    "cloudImportBtn": "导入到云端",
+    "cloudImportTitle": "导入本地项目到云端",
+    "cloudImportTip": "仅导入尚未导入的项目；导入后本地记录会标记已同步，重复点击不会创建重复项目。导入需要登录且云端项目接口可用。",
+    "cloudImportSubmit": "确认导入",
+    "cloudImportDone": "已导入",
+    "cloudImportSuccess": "已导入云端项目：",
+    "cloudImportPartial": "导入完成，成功 / 失败：",
+    "cloudImportNoPending": "没有待导入的本地项目"
   },
   "skill": {
     "manageTitle": "Skills 上传管理",
