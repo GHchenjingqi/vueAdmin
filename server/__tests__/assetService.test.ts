@@ -139,6 +139,8 @@ describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', 
     const detail = await getAssetDetail(assetId)
     expect(asset.currentVersion).toBe(1)
     expect((detail.activeVersion as any).version).toBe(1)
+    expect(detail.currentVersion).toBe(1)
+    expect(detail.draftVersion).toBe(2)
     expect(detail.images).toHaveLength(1)
 
     // 二次编辑：新图归属 v2，发布 v2
@@ -152,6 +154,27 @@ describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', 
 
     const versions = await listVersions(assetId)
     expect(versions.map((v) => v.version)).toEqual([1, 2])
+  })
+
+  it('详情分组返回已发布图与草稿图：未发布时公开图为空，编辑器仍可见草稿', async () => {
+    const created = await createAsset({ type: 'character', name: '分组测试' }, 7)
+    const assetId = created.assetId
+    await addImages(assetId, [{ url: '/uploads/draft-v1.png' }], 7)
+
+    const beforePublish = await getAssetDetail(assetId)
+    expect(beforePublish.currentVersion).toBe(0)
+    expect(beforePublish.draftVersion).toBe(1)
+    expect(beforePublish.images).toEqual([])
+    expect(beforePublish.publishedImages).toEqual([])
+    expect(beforePublish.draftImages.map((img: any) => img.url)).toEqual(['/uploads/draft-v1.png'])
+
+    await publishAsset(assetId, 7)
+    await addImages(assetId, [{ url: '/uploads/draft-v2.png' }], 7)
+    const afterPublish = await getAssetDetail(assetId)
+    expect(afterPublish.currentVersion).toBe(1)
+    expect(afterPublish.draftVersion).toBe(2)
+    expect(afterPublish.images.map((img: any) => img.url)).toEqual(['/uploads/draft-v1.png'])
+    expect(afterPublish.draftImages.map((img: any) => img.url)).toEqual(['/uploads/draft-v2.png'])
   })
 
   it('编号在同类资产间递增，角色与姿势各自独立计数', async () => {

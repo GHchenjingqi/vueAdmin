@@ -47,6 +47,7 @@ export interface VideoShot {
   negativePrompt: string | null
   promptZh: string | null
   promptEn: string | null
+  selectedTakeId: number | null
   status: ShotStatus
   sort: number
   version: number

@@ -65,6 +65,13 @@ async function assertVersion(row: any, version: unknown): Promise<void> {
   if (Number(version) !== Number(row.version)) throw new AppError(409, '数据已被其他操作修改，请刷新后重试')
 }
 
+/** 项目结构变更统一递增版本，使 compileOne 的 lockVersion 缓存键失效 */
+async function bumpProjectVersion(project: any): Promise<number> {
+  const next = Number(project.version ?? 0) + 1
+  await project.update({ version: next } as any)
+  return next
+}
+
 export async function listProjects(params: { page?: number; pageSize?: number; status?: ProjectStatus } = {}) {
   const { page, pageSize, offset } = normalizePage(params)
   const where: any = { isDeleted: 0 }
@@ -165,6 +172,7 @@ export async function bindAsset(
   }
   const where = { projectId, assetId: input.assetId, role: input.role }
   const existing = await ProjectAsset.findOne({ where })
+  let result: any
   if (existing) {
     await existing.update({
       assetVersion: lockedVersion,
@@ -172,18 +180,21 @@ export async function bindAsset(
       sort: input.sort ?? (existing as any).sort,
       locked: input.locked ?? 1,
     } as any)
-    return (await ProjectAsset.findOne({ where }))!.toJSON()
+    result = (await ProjectAsset.findOne({ where }))!.toJSON()
+  } else {
+    const row = await ProjectAsset.create({
+      projectId,
+      assetId: input.assetId,
+      assetVersion: lockedVersion,
+      role: input.role,
+      weight: input.weight ?? 1,
+      sort: input.sort ?? 0,
+      locked: input.locked ?? 1,
+    } as any)
+    result = row.toJSON()
   }
-  const row = await ProjectAsset.create({
-    projectId,
-    assetId: input.assetId,
-    assetVersion: lockedVersion,
-    role: input.role,
-    weight: input.weight ?? 1,
-    sort: input.sort ?? 0,
-    locked: input.locked ?? 1,
-  } as any)
-  return row.toJSON()
+  await bumpProjectVersion(project)
+  return result
 }
 
 export async function unbindAsset(projectId: number, assetId: number, ownerId: number) {
@@ -192,6 +203,7 @@ export async function unbindAsset(projectId: number, assetId: number, ownerId: n
   if (project.ownerId !== ownerId) throw new AppError(403, '只有创建者可以解绑资产')
   const rows = await ProjectAsset.findAll({ where: { projectId, assetId } })
   for (const row of rows) await row.destroy()
+  await bumpProjectVersion(project)
 }
 
 function shotPatch(input: ShotInput, shotNo: number, sort: number): any {
@@ -279,6 +291,7 @@ export async function reorderShots(projectId: number, items: Array<{ shotId: num
     await row.update({ sort: tail, shotNo: tail, code: shotCode(tail) } as any)
     tail++
   }
+  await bumpProjectVersion(project)
   const result = await VideoShot.findAll({ where: { projectId }, order: [['sort', 'ASC']] })
   return result.map((row) => row.toJSON())
 }

@@ -27,6 +27,7 @@ class VideoShot extends Model<InferAttributes<VideoShot>, InferCreationAttribute
   declare lastFrameUrl: CreationOptional<string | null>
   declare firstFrameAssetId: CreationOptional<number | null>
   declare lastFrameAssetId: CreationOptional<number | null>
+  declare selectedTakeId: CreationOptional<number | null>
   declare continuityMode: CreationOptional<ContinuityMode>
   declare status: CreationOptional<ShotStatus>
   declare sort: CreationOptional<number>
@@ -60,6 +61,7 @@ VideoShot.init(
     lastFrameUrl: { type: DataTypes.STRING(500), allowNull: true },
     firstFrameAssetId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
     lastFrameAssetId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
+    selectedTakeId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
     continuityMode: { type: DataTypes.ENUM('chain', 'reference', 'free'), allowNull: false, defaultValue: 'free' },
     status: {
       type: DataTypes.ENUM('draft', 'ready', 'queued', 'generating', 'done', 'failed'),

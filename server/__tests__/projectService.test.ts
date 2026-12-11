@@ -127,6 +127,8 @@ import {
   normalizeSeconds,
   createProject,
   updateProject,
+  bindAsset,
+  unbindAsset,
   addShot,
   reorderShots,
   normalizeLockImport,
@@ -203,6 +205,32 @@ describe('projectService 项目与镜头链路', () => {
     expect(updated.version).toBe(2)
   })
 
+  it('绑定、改锁定项、解绑与镜头排序均递增项目版本', async () => {
+    const created = await createProject({ title: '版本测试' }, 7)
+    const pid = created.projectId
+    const versionNow = async () => Number((await VideoProject.findOne({ where: { id: pid } }))!.version)
+    expect(await versionNow()).toBe(1)
+
+    await bindAsset(pid, { assetId: 10, role: 'character' }, 7)
+    expect(await versionNow()).toBe(2)
+    await bindAsset(pid, { assetId: 10, role: 'character', locked: 0 }, 7)
+    expect(await versionNow()).toBe(3)
+    await unbindAsset(pid, 10, 7)
+    expect(await versionNow()).toBe(4)
+
+    const first = await addShot(pid, { name: 'A' }, 7)
+    const second = await addShot(pid, { name: 'B' }, 7)
+    await reorderShots(
+      pid,
+      [
+        { shotId: second.id, sort: 1 },
+        { shotId: first.id, sort: 2 },
+      ],
+      7,
+    )
+    expect(await versionNow()).toBe(5)
+  })
+
   it('import-lock 导入旧草稿：原样存快照并生成镜头', async () => {
     const result = await importLock(
       {
@@ -248,5 +276,10 @@ describe('takeService 状态流转骨架', () => {
     await row.update({ status: 'succeeded' })
     const selected = await transition(t2.id, 'select')
     expect(selected.status).toBe('succeeded')
+
+    const refreshedShot = (await VideoShot.findOne({ where: { id: shot.id } })) as any
+    expect(refreshedShot.selectedTakeId).toBe(t2.id)
+    expect((await ShotTake.findOne({ where: { id: t1.id } }))!.status).toBe('skipped')
+    expect((await ShotTake.findOne({ where: { id: t2.id } }))!.status).toBe('succeeded')
   })
 })

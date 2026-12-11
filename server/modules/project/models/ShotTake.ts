@@ -1,7 +1,7 @@
 import { DataTypes, Model, CreationOptional, InferAttributes, InferCreationAttributes } from 'sequelize'
 import sequelize from '../../../config/database.js'
 
-export type TakeStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled'
+export type TakeStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled' | 'skipped'
 
 class ShotTake extends Model<InferAttributes<ShotTake>, InferCreationAttributes<ShotTake>> {
   declare id: CreationOptional<number>
@@ -38,7 +38,7 @@ ShotTake.init(
     params: { type: DataTypes.JSON, allowNull: true },
     promptSnapshot: { type: DataTypes.JSON, allowNull: true },
     status: {
-      type: DataTypes.ENUM('queued', 'running', 'succeeded', 'failed', 'canceled'),
+      type: DataTypes.ENUM('queued', 'running', 'succeeded', 'failed', 'canceled', 'skipped'),
       allowNull: false,
       defaultValue: 'queued',
     },

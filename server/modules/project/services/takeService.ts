@@ -53,8 +53,18 @@ export async function transition(id: number, action: 'cancel' | 'select') {
   }
   if (action === 'cancel') {
     await row.update({ status: 'canceled', finishedAt: new Date() } as any)
-  } else {
-    await row.update({ status: 'succeeded' } as any)
+    return row.toJSON()
+  }
+
+  const shotId = Number((row as any).shotId)
+  const shot = await VideoShot.findOne({ where: { id: shotId } })
+  if (!shot) throw new AppError(404, '镜头不存在')
+  await row.update({ status: 'succeeded' } as any)
+  await shot.update({ selectedTakeId: id } as any)
+  const others = await ShotTake.findAll({ where: { shotId } })
+  for (const other of others) {
+    if (Number((other as any).id) === Number(id)) continue
+    await other.update({ status: 'skipped' } as any)
   }
   return row.toJSON()
 }

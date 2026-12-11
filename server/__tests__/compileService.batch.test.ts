@@ -57,7 +57,7 @@ vi.mock('../modules/lexicon/models/StyleEntry.js', () => ({ default: h.StyleEntr
 vi.mock('../modules/lexicon/models/CostumeEntry.js', () => ({ default: h.CostumeEntry }))
 vi.mock('../modules/lexicon/models/LexiconEntry.js', () => ({ default: h.LexiconEntry }))
 
-import { compileProject, contextForShot, loadCompileBatch, toShotDraft } from '../modules/project/services/compileService.js'
+import { clearCompileCache, compileOne, compileProject, contextForShot, loadCompileBatch, toShotDraft } from '../modules/project/services/compileService.js'
 import { compileShot, COMPILER_VERSION } from '../modules/project/services/compilerV2.js'
 
 const makeShot = (id: number): any =>
@@ -87,6 +87,7 @@ describe('编译上下文批量加载（P1-1 / P1-2）', () => {
   beforeEach(() => {
     const store = h.store
     resetCalls()
+    clearCompileCache()
     store.project.lockSnapshot = {
       title: '雪夜古宅',
       characterAnchor: '同一位女子',
@@ -148,6 +149,18 @@ describe('编译上下文批量加载（P1-1 / P1-2）', () => {
     const manyShotQueries = queryTotal()
     expect(oneShotQueries).toBe(manyShotQueries)
     expect(manyShotQueries).toBeLessThanOrEqual(10)
+  })
+
+  it('项目版本递增后 compileOne 不再命中旧缓存', async () => {
+    const first = await compileOne(1)
+    expect(first).not.toHaveProperty('cached', true)
+    const second = await compileOne(1)
+    expect((second as any).cached).toBe(true)
+
+    h.store.project.version += 1
+    const third = await compileOne(1)
+    expect(third).not.toHaveProperty('cached', true)
+    expect(third.promptZh).toBe(first.promptZh)
   })
 
   it('词条缺失时不注入空片段', async () => {

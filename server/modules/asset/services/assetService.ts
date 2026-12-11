@@ -127,21 +127,28 @@ export async function getAsset(id: number) {
   return asset.toJSON()
 }
 
-/** 详情：基础信息 + 当前版本快照 + 图片组 + 角色档案 */
+/** 详情：基础信息 + 已发布/草稿两组图片 + 角色档案；公开视图只读 images */
 export async function getAssetDetail(id: number) {
   const asset = await VisualAsset.findOne({ where: { id, isDeleted: 0 } })
   if (!asset) throw new AppError(404, '资产不存在')
-  // currentVersion=0 表示尚未发布，此时展示归属 version=1 的草稿图片
-  const visibleVersion = asset.currentVersion > 0 ? asset.currentVersion : 1
-  const [activeVersion, images, profile] = await Promise.all([
-    AssetVersion.findOne({ where: { assetId: id, version: asset.currentVersion } }),
-    AssetImage.findAll({ where: { assetId: id, version: visibleVersion }, order: [['sort', 'ASC']] }),
+  const currentVersion = Number((asset as any).currentVersion) || 0
+  const draftVersion = currentVersion + 1
+  const [activeVersion, publishedRows, draftRows, profile] = await Promise.all([
+    currentVersion > 0 ? AssetVersion.findOne({ where: { assetId: id, version: currentVersion } }) : Promise.resolve(null),
+    currentVersion > 0 ? AssetImage.findAll({ where: { assetId: id, version: currentVersion }, order: [['sort', 'ASC']] }) : Promise.resolve([]),
+    AssetImage.findAll({ where: { assetId: id, version: draftVersion }, order: [['sort', 'ASC']] }),
     asset.type === 'character' ? CharacterProfile.findOne({ where: { assetId: id } }) : Promise.resolve(null),
   ])
+  const publishedImages = publishedRows.map((img) => img.toJSON())
+  const draftImages = draftRows.map((img) => img.toJSON())
   return {
     asset: asset.toJSON(),
+    currentVersion,
+    draftVersion,
     activeVersion: activeVersion ? activeVersion.toJSON() : null,
-    images: images.map((img) => img.toJSON()),
+    images: publishedImages,
+    publishedImages,
+    draftImages,
     profile: profile ? profile.toJSON() : null,
   }
 }
