@@ -101,7 +101,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
-import { assetApi, assetApiAvailable, portalApi, type AssetDetail, type AssetImage, type AssetImageRole, type AssetType, type AssetVersion } from '@/api'
+import { assetApi, assetApiAvailable, type AssetDetail, type AssetImage, type AssetImageRole, type AssetType, type AssetVersion } from '@/api'
 import { useI18n } from '@/i18n'
 import { getErrorMessage } from '@/utils/error'
 import AssetImageGroups from '@/views/portal/components/asset/AssetImageGroups.vue'
@@ -213,6 +213,7 @@ const save = async (): Promise<void> => {
         anchorText: form.anchorText || null,
         negativeText: form.negativeText || null,
         lexiconKey: form.lexiconKey || null,
+        profile: form.type === 'character' ? { ...profile } : undefined,
       })
       ElMessage.success(t('portal.assetSaved'))
       await loadDetail()
@@ -258,6 +259,18 @@ const triggerUpload = (): void => {
   fileInput.value?.click()
 }
 
+/** 量宽高：浏览器解码最可靠，失败就不传，服务端允许为空（P2-3） */
+const measureImage = async (file: File): Promise<{ width: number; height: number } | null> => {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const size = { width: bitmap.width, height: bitmap.height }
+    bitmap.close?.()
+    return size
+  } catch {
+    return null
+  }
+}
+
 const onFiles = async (event: Event): Promise<void> => {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
@@ -265,9 +278,21 @@ const onFiles = async (event: Event): Promise<void> => {
   if (!files.length || isNew.value) return
   for (const file of files) {
     try {
-      const up = await portalApi.uploadImage(file)
+      // 统一走资产域上传入口，返回体带文件 id 与 url，便于后续按资产归档（P2-3）
+      const formData = new FormData()
+      formData.append('file', file)
+      const up = await assetApi.uploadImage(formData)
+      const size = await measureImage(file)
       const created = await assetApi.addImages(rawId.value, [
-        { url: up.data.url, filePath: up.data.id, role: uploadRole.value, source: 'upload', sort: draftImages.value.length },
+        {
+          url: up.data.url,
+          filePath: up.data.id,
+          role: uploadRole.value,
+          source: 'upload',
+          width: size?.width ?? null,
+          height: size?.height ?? null,
+          sort: draftImages.value.length,
+        },
       ])
       draftImages.value.push(...created.data)
     } catch (err: unknown) {

@@ -141,13 +141,14 @@ export const assetApi = {
   list(params?: { page?: number; pageSize?: number; keyword?: string; type?: AssetType; status?: AssetStatus | string; owner?: number }) {
     return request.get<AssetListData>('/assets', { params })
   },
-  detail(id: number | string) {
-    return request.get<AssetDetail>(`/assets/${id}`)
+  detail(id: number | string, version?: number) {
+    // 项目钉住的历史版本要按版本取图与锚定词，未传则取当前发布版本（P1-1）
+    return request.get<AssetDetail>(`/assets/${id}`, version ? { params: { version } } : undefined)
   },
   create(data: AssetInput & { profile?: ProfileInput }) {
     return request.post<{ assetId: number; code: string }>('/assets', data)
   },
-  update(id: number | string, data: Partial<AssetInput>) {
+  update(id: number | string, data: Partial<AssetInput> & { profile?: ProfileInput }) {
     return request.patch<VisualAsset>(`/assets/${id}`, data)
   },
   remove(id: number | string) {

@@ -1,4 +1,5 @@
-import { Op } from 'sequelize'
+import { Op, type Transaction } from 'sequelize'
+import sequelize from '../../../config/database.js'
 import VisualAsset, { type AssetType } from '../models/VisualAsset.js'
 import AssetVersion from '../models/AssetVersion.js'
 import AssetImage, { type AssetImageRole } from '../models/AssetImage.js'
@@ -200,25 +201,43 @@ function snapshotImages(versionRow: any): any[] {
 }
 
 /** 详情：基础信息 + 已发布/草稿两组图片 + 角色档案；公开视图只读 images */
-export async function getAssetDetail(id: number) {
+/** 按版本读取详情时，用快照值覆盖这些可变字段（不含 id/code/状态） */
+const SNAPSHOT_VIEW_FIELDS = ['type', 'name', 'summary', 'anchorText', 'negativeText', 'lexiconKey'] as const
+
+function pickSnapshotView(snapshot: Record<string, unknown>) {
+  const picked: Record<string, unknown> = {}
+  for (const key of SNAPSHOT_VIEW_FIELDS) if (snapshot[key] !== undefined) picked[key] = snapshot[key]
+  return picked
+}
+
+export async function getAssetDetail(id: number, version?: number) {
   const asset = await VisualAsset.findOne({ where: { id, isDeleted: 0 } })
   if (!asset) throw new AppError(404, '资产不存在')
   const currentVersion = Number((asset as any).currentVersion) || 0
   const draftVersion = currentVersion + 1
+  // 传 version 时按该版本取图与快照：项目钉住 v1、资产随后发到 v2，前端预览必须与
+  // 服务端编译口径（ProjectAsset.assetVersion）一致（P1-1）
+  const wantedVersion = version === undefined ? currentVersion : Number(version)
   const [activeVersion, publishedRows, draftRows, profile] = await Promise.all([
-    currentVersion > 0 ? AssetVersion.findOne({ where: { assetId: id, version: currentVersion } }) : Promise.resolve(null),
-    currentVersion > 0 ? AssetImage.findAll({ where: { assetId: id, version: currentVersion }, order: [['sort', 'ASC']] }) : Promise.resolve([]),
-    AssetImage.findAll({ where: { assetId: id, version: draftVersion }, order: [['sort', 'ASC']] }),
+    wantedVersion > 0 ? AssetVersion.findOne({ where: { assetId: id, version: wantedVersion } }) : Promise.resolve(null),
+    wantedVersion > 0 ? AssetImage.findAll({ where: { assetId: id, version: wantedVersion }, order: [['sort', 'ASC']] }) : Promise.resolve([]),
+    version === undefined ? AssetImage.findAll({ where: { assetId: id, version: draftVersion }, order: [['sort', 'ASC']] }) : Promise.resolve([]),
     asset.type === 'character' ? CharacterProfile.findOne({ where: { assetId: id } }) : Promise.resolve(null),
   ])
-  const publishedImages = publishedRows.map((img) => img.toJSON())
-  const draftImages = draftRows.map((img) => img.toJSON())
+  if (version !== undefined && !activeVersion) throw new AppError(404, '资产版本不存在')
+  const publishedImages = (publishedRows as any[]).map((img) => img.toJSON())
+  const draftImages = (draftRows as any[]).map((img) => img.toJSON())
   // 已发布版本没有图片行时回退版本快照，避免迁移资产的详情与封面变成空图
   const images = publishedImages.length ? publishedImages : snapshotImages(activeVersion ? activeVersion.toJSON() : null)
+  // 指定版本读取时，提示词相关字段以该版本快照为准（资产改过锚定词也不能回改历史版本）
+  const snapshot = version !== undefined && activeVersion ? ((activeVersion as any).snapshot ?? null) : null
+  const base = asset.toJSON() as any
+  const assetView = snapshot ? { ...base, ...pickSnapshotView(snapshot) } : base
   return {
-    asset: asset.toJSON(),
+    asset: assetView,
     currentVersion,
     draftVersion,
+    version: wantedVersion,
     activeVersion: activeVersion ? activeVersion.toJSON() : null,
     images,
     publishedImages: images,
@@ -278,7 +297,30 @@ export async function createAsset(input: AssetInput, ownerId: number, profile?: 
   return { assetId: asset.id, code: asset.code }
 }
 
-export async function updateAsset(id: number, input: Partial<AssetInput>, ownerId: number) {
+/** 编辑期允许改的档案字段：其余字段只由创建/导入写入，避免越权覆盖 */
+const PROFILE_EDITABLE_FIELDS = ['gender', 'identity', 'bodyType', 'hair', 'consistencyPrompt'] as const
+
+/** 角色档案 upsert：空串转 null，未提交的字段保持原值；非角色类型不会走到这里 */
+async function upsertCharacterProfile(assetId: number, input: ProfileInput, transaction?: Transaction) {
+  const patch: any = {}
+  for (const key of PROFILE_EDITABLE_FIELDS) {
+    if (input[key] === undefined) continue
+    if (key === 'gender') {
+      const gender = String(input[key] ?? '')
+      patch.gender = gender === 'female' || gender === 'male' ? gender : 'unknown'
+      continue
+    }
+    const text = String(input[key] ?? '').trim()
+    patch[key] = text ? text : null
+  }
+  if (!Object.keys(patch).length) return null
+  const existing = await CharacterProfile.findOne({ where: { assetId }, transaction })
+  if (!existing) return CharacterProfile.create({ assetId, gender: 'unknown', ...patch } as any, { transaction })
+  await existing.update(patch, { transaction })
+  return existing
+}
+
+export async function updateAsset(id: number, input: Partial<AssetInput> & { profile?: ProfileInput }, ownerId: number) {
   const asset = await VisualAsset.findOne({ where: { id, isDeleted: 0 } })
   if (!asset) throw new AppError(404, '资产不存在')
   if (asset.ownerId !== ownerId) throw new AppError(403, '只有所有者可以修改资产')
@@ -291,8 +333,12 @@ export async function updateAsset(id: number, input: Partial<AssetInput>, ownerI
     patch.name = String(patch.name).trim()
     if (!patch.name) throw new AppError(400, '资产名称不能为空')
   }
-  await asset.update(patch)
-  return asset.toJSON()
+  // 主表与角色档案同事务：任一失败整体回滚，避免只改一半
+  return sequelize.transaction(async (transaction) => {
+    await asset.update(patch, { transaction })
+    if (input.profile && asset.type === 'character') await upsertCharacterProfile(id, input.profile, transaction)
+    return asset.toJSON()
+  })
 }
 
 export async function deleteAsset(id: number, ownerId: number) {

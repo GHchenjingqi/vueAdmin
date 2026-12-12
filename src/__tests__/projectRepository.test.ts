@@ -232,4 +232,82 @@ describe('项目仓储模式切换与远程映射', () => {
     expect(mocks.bindAsset).toHaveBeenCalledTimes(1)
     expect(mocks.bindAsset).toHaveBeenCalledWith(12, expect.objectContaining({ assetId: 103, assetVersion: 2, role: 'scene' }))
   })
+
+  it('已绑定资产的钉住版本变化时重新 PATCH', async () => {
+    mocks.available.mockResolvedValue(true)
+    mocks.detail
+      .mockResolvedValueOnce({
+        data: {
+          project: remoteProject,
+          shots: [],
+          assets: [{ assetId: 101, assetVersion: 1, role: 'character', weight: 1, sort: 0, locked: 1 }],
+        },
+      })
+      .mockResolvedValue({ data: { project: remoteProject, shots: [], assets: [] } })
+    mocks.update.mockResolvedValue({ data: {} })
+    mocks.reorder.mockResolvedValue({ data: { updated: 0 } })
+    const repo = await loadRepo()
+
+    await repo.saveProject('remote', {
+      code: 'PJ-20261211-001',
+      title: '远程项目',
+      synopsis: '',
+      aspectRatio: '16:9',
+      fps: 24,
+      targetDuration: null,
+      status: 'draft' as const,
+      coverUrl: '',
+      lock: { characterAnchor: '' } as never,
+      shots: [],
+      createdAt: remoteProject.createdAt,
+      updatedAt: remoteProject.updatedAt,
+      id: '12',
+      assetBindings: [{ assetId: 101, assetVersion: 2, role: 'character', weight: 1, sort: 0, locked: 1 }],
+    })
+
+    expect(mocks.bindAsset).toHaveBeenCalledTimes(1)
+    expect(mocks.bindAsset).toHaveBeenCalledWith(12, expect.objectContaining({ assetId: 101, assetVersion: 2, role: 'character' }))
+  })
+
+  it('四元组完全一致时不重复发绑定请求', async () => {
+    mocks.available.mockResolvedValue(true)
+    mocks.detail
+      .mockResolvedValueOnce({
+        data: {
+          project: remoteProject,
+          shots: [],
+          assets: [
+            { assetId: 101, assetVersion: 2, role: 'character', weight: 1, sort: 0, locked: 1 },
+            { assetId: 102, assetVersion: 3, role: 'scene', weight: 2, sort: 1, locked: 1 },
+          ],
+        },
+      })
+      .mockResolvedValue({ data: { project: remoteProject, shots: [], assets: [] } })
+    mocks.update.mockResolvedValue({ data: {} })
+    mocks.reorder.mockResolvedValue({ data: { updated: 0 } })
+    const repo = await loadRepo()
+
+    await repo.saveProject('remote', {
+      code: 'PJ-20261211-001',
+      title: '远程项目',
+      synopsis: '',
+      aspectRatio: '16:9',
+      fps: 24,
+      targetDuration: null,
+      status: 'draft' as const,
+      coverUrl: '',
+      lock: { characterAnchor: '' } as never,
+      shots: [],
+      createdAt: remoteProject.createdAt,
+      updatedAt: remoteProject.updatedAt,
+      id: '12',
+      assetBindings: [
+        { assetId: 101, assetVersion: 2, role: 'character', weight: 1, sort: 0, locked: 1 },
+        { assetId: 102, assetVersion: 3, role: 'scene', weight: 2, sort: 1, locked: 1 },
+      ],
+    })
+
+    expect(mocks.bindAsset).not.toHaveBeenCalled()
+    expect(mocks.unbindAsset).not.toHaveBeenCalled()
+  })
 })

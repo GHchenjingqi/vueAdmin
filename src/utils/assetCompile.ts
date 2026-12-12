@@ -41,7 +41,9 @@ const loadMeta = async (assetId: number, version: number): Promise<AssetMeta | n
   const cached = metaCache.get(key)
   if (cached) return cached
   try {
-    const res = await assetApi.detail(assetId)
+    // 按绑定钉住的版本取图与锚定词：服务端编译用 ProjectAsset.assetVersion，
+    // 前端预览必须同源，否则资产发布新版后两边不一致（P1-1）
+    const res = await assetApi.detail(assetId, version > 0 ? version : undefined)
     const asset = res.data.asset
     const images = res.data.images
     const cover = images.find((img) => img.id === asset.coverImageId) ?? images.find((img) => img.isPrimary === 1) ?? images[0]

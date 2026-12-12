@@ -10,6 +10,7 @@ import AssetImage from '../../asset/models/AssetImage.js'
 import StyleEntry from '../../lexicon/models/StyleEntry.js'
 import CostumeEntry from '../../lexicon/models/CostumeEntry.js'
 import LexiconEntry from '../../lexicon/models/LexiconEntry.js'
+import { assertShotOwner } from './projectAccess.js'
 import { AppError } from '../../../middleware/errorHandler.js'
 import {
   compileProjectShots,
@@ -62,7 +63,7 @@ const pairKey = (assetId: number, version: number): string => `${assetId}:${vers
 const leafOf = (value: unknown): string => {
   if (!Array.isArray(value)) return ''
   const last = value[value.length - 1]
-  return String(Array.isArray(last) ? last[last.length - 1] ?? '' : last ?? '')
+  return String(Array.isArray(last) ? (last[last.length - 1] ?? '') : (last ?? ''))
 }
 
 const lockValue = (lock: ProjectLockSnapshot, key: string): unknown => (lock as Record<string, unknown>)[key]
@@ -272,7 +273,13 @@ export const toShotDraft = (row: any): ShotDraft => ({
 })
 
 /** 全量编译：写回 promptZh/promptEn/compilerVersion/compiledAt，返回每镜结果 + 时间码 */
-export async function compileProject(projectId: number) {
+export async function compileProject(projectId: number, ownerId?: number) {
+  // 全量编译会写回 promptZh/status，属写操作：传 ownerId 时校验项目归属（P2-2）
+  if (ownerId !== undefined) {
+    const project = await VideoProject.findOne({ where: { id: projectId, isDeleted: 0 } })
+    if (!project) throw new AppError(404, '项目不存在')
+    if ((project as any).ownerId !== ownerId) throw new AppError(403, '只有创建者可以编译该项目')
+  }
   const shots = await VideoShot.findAll({
     where: { projectId },
     order: [
@@ -281,7 +288,10 @@ export async function compileProject(projectId: number) {
     ],
   })
   if (!shots.length) throw new AppError(400, '项目没有镜头，无法编译')
-  const batch = await loadCompileBatch(projectId, (shots as any[]).map((row) => Number(row.id)))
+  const batch = await loadCompileBatch(
+    projectId,
+    (shots as any[]).map((row) => Number(row.id)),
+  )
   const drafts = (shots as any[]).map(toShotDraft)
   const contexts = (shots as any[]).map((row) => contextForShot(batch, row))
   const compiled = compileProjectShots(drafts, (shot) => contexts[drafts.findIndex((draft) => draft.id === shot.id)])
@@ -301,8 +311,9 @@ export async function compileProject(projectId: number) {
 }
 
 /** 单镜编译：带缓存，命中直接返回；编译结果不写库（由全量编译或前端落库） */
-export async function compileOne(shotId: number, modelKey = 'default') {
-  const shot = await VideoShot.findOne({ where: { id: shotId } })
+export async function compileOne(shotId: number, modelKey = 'default', ownerId?: number) {
+  // 传 ownerId 时校验镜头归属：编译结果会暴露他人的锁定区与提示词（P2-2）
+  const shot = ownerId === undefined ? await VideoShot.findOne({ where: { id: shotId } }) : await assertShotOwner(shotId, ownerId)
   if (!shot) throw new AppError(404, '镜头不存在')
   const row = shot as any
   const batch = await loadCompileBatch(row.projectId, [shotId])

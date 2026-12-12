@@ -1,6 +1,6 @@
-import { costumeData, type CostumePromptEntry } from '@/data/costumes'
-import { styleData, type StyleEntry } from '@/data/styles'
-import { promptLibraryData } from '@/data/promptLibrary'
+import type { CostumePromptEntry } from '@/data/costumes'
+import type { StyleEntry } from '@/data/styles'
+import { lexicons } from '@/data/lexiconAccess'
 import { findPreset, recommendPreset, type ShotPreset } from '@/data/shotPresets'
 import { emptyLock, shotId, type ShotLock, type ShotRow } from '@/utils/shotTable'
 
@@ -188,7 +188,7 @@ const matchCostume = (ctx: StoryContext): CostumePromptEntry | undefined => {
   if (ctx.isAnimal) return undefined
   let best: CostumePromptEntry | undefined
   let bestScore = -1
-  for (const item of costumeData.prompts) {
+  for (const item of lexicons()?.costumes.costumeData.prompts ?? []) {
     let score = 0
     if (ctx.era && item.era === ctx.era) score += 6
     if (!ctx.era && item.era === '明') score += 2
@@ -214,12 +214,13 @@ const matchStyle = (story: string): StyleEntry | undefined => {
     [/写真|时尚大片|商业/, '时尚人像 / 商业大片'],
   ]
   const wanted = firstMatch(hints, story) || '电影感 / 胶片'
-  return styleData.styles.find((item) => item.styleName === wanted) ?? styleData.styles.find((item) => item.styleName === '超写实 / 照片级写实')
+  const styles = lexicons()?.styles.styleData.styles ?? []
+  return styles.find((item) => item.styleName === wanted) ?? styles.find((item) => item.styleName === '超写实 / 照片级写实')
 }
 
 /** 素材库条目名 → 级联路径 [维度, 序号]，写进锁定区后由编排器编译成基底词 */
 const libraryPaths = (libId: string, names: string[]): string[][] => {
-  const lib = promptLibraryData.libraries.find((item) => item.id === libId)
+  const lib = lexicons()?.library.promptLibraryData.libraries.find((item) => item.id === libId)
   if (!lib) return []
   const paths: string[][] = []
   for (const name of names) {

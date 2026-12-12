@@ -1805,6 +1805,7 @@
     "shotGenDemoText": "A woman in Ming hanfu pushes open a courtyard gate on a snowy night, sees plum blossoms and smiles faintly",
     "shotGenHint": "One sentence is enough; leave the rest blank for auto-detection",
     "shotGenDone": "shots generated, every field is editable",
+    "shotGenLoadFailed": "Failed to load the generator, please retry",
     "shotGenEmptyAction": "Generate from a sentence",
     "shotGenOverwrite": "Generating will replace the current shot list and locked assets. Continue?",
     "shotGenOverwriteTitle": "Replace current content",

@@ -78,6 +78,15 @@ describe('绑定资产参与编译（A-3）', () => {
     expect(lockSummary(emptyLock(), refs)).toContain('资产: CH-0001（角色）')
   })
 
+  it('按绑定钉住的版本取详情，版本未变时命中缓存不重复请求', async () => {
+    mocks.detail.mockResolvedValue(assetDetail())
+    await resolveBindings([binding({ assetId: 21, assetVersion: 3 })])
+    expect(mocks.detail).toHaveBeenCalledWith(21, 3)
+    mocks.detail.mockClear()
+    await resolveBindings([binding({ assetId: 21, assetVersion: 3 })])
+    expect(mocks.detail).not.toHaveBeenCalled()
+  })
+
   it('没有绑定资产时编译结果不出现资产段', () => {
     const shots = compileShots(emptyLock(), [{ id: 'S01', name: '镜头', seconds: 4, actionPrompt: '走', camera: '', transition: '' }], [])
     expect(shots[0].text).not.toContain('引用资产')

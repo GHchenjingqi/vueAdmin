@@ -1805,6 +1805,7 @@
     "shotGenDemoText": "明制汉服女子，雪夜推开院门，看见满院梅花，浅浅一笑",
     "shotGenHint": "只写这一句也行，其他字段留空会自动判断",
     "shotGenDone": "个镜头已生成，每一格都能改",
+    "shotGenLoadFailed": "生成器加载失败，请重试",
     "shotGenEmptyAction": "用一句话生成",
     "shotGenOverwrite": "生成会替换当前镜头表和锁定区内容，确定继续吗？",
     "shotGenOverwriteTitle": "替换当前内容",

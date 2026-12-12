@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // 资产服务依赖模型（模型 init 会连数据库），全部 mock 掉，纯逻辑与调用契约验证
-vi.mock('../config/database.js', () => ({ default: {} }))
+// transaction 用直通实现，保证「主表 + 档案」的调用顺序可断言
+vi.mock('../config/database.js', () => ({
+  default: {
+    transaction: async (fn: (t: unknown) => Promise<unknown>) => fn({}),
+  },
+}))
 
 // vi.mock 会被提升到顶层，mock 对象必须用 vi.hoisted 定义
 const { store, VisualAsset, AssetVersion, AssetImage, CharacterProfile } = vi.hoisted(() => {
@@ -80,6 +85,7 @@ import {
   nextCode,
   buildSnapshot,
   createAsset,
+  updateAsset,
   addImages,
   publishAsset,
   getAssetDetail,
@@ -251,5 +257,82 @@ describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', 
     const v1 = await publishAsset(created.assetId, 7)
     expect((v1.snapshot as any).images).toEqual([])
     expect((v1.snapshot as any).profile).toBeNull()
+  })
+})
+
+describe('assetService 编辑角色档案（P0-2）', () => {
+  beforeEach(reset)
+
+  it('更新角色时档案五个字段落库', async () => {
+    const created = await createAsset({ type: 'character', name: '角色档案' }, 7, { gender: 'female', identity: '旧身份' })
+    await updateAsset(
+      created.assetId,
+      { name: '角色档案', profile: { gender: 'male', identity: '新身份', bodyType: '修长', hair: '长发', consistencyPrompt: '同一位角色' } },
+      7,
+    )
+    const profile = store.profiles.find((row) => row.assetId === created.assetId)!
+    expect(profile.gender).toBe('male')
+    expect(profile.identity).toBe('新身份')
+    expect(profile.bodyType).toBe('修长')
+    expect(profile.hair).toBe('长发')
+    expect(profile.consistencyPrompt).toBe('同一位角色')
+  })
+
+  it('空串转为 null，未提交的字段保持原值', async () => {
+    const created = await createAsset({ type: 'character', name: '角色空串' }, 7, { gender: 'female', identity: '身份', hair: '短发' })
+    await updateAsset(created.assetId, { profile: { identity: '  ', hair: undefined, bodyType: '纤细' } }, 7)
+    const profile = store.profiles.find((row) => row.assetId === created.assetId)!
+    expect(profile.identity).toBeNull()
+    expect(profile.hair).toBe('短发')
+    expect(profile.bodyType).toBe('纤细')
+  })
+
+  it('越权字段被忽略，不写进档案', async () => {
+    const created = await createAsset({ type: 'character', name: '角色越权' }, 7)
+    await updateAsset(created.assetId, { profile: { identity: '合法', ageRange: '18-25', loraKey: 'hack' } as any }, 7)
+    const profile = store.profiles.find((row) => row.assetId === created.assetId)!
+    expect(profile.identity).toBe('合法')
+    expect(profile.get ? profile.get('ageRange') : profile.ageRange).toBeNull()
+    expect(profile.loraKey).toBeNull()
+  })
+
+  it('非 character 类型提交 profile 不落库也不报错', async () => {
+    const created = await createAsset({ type: 'pose', name: '姿势档案' }, 7)
+    await expect(updateAsset(created.assetId, { profile: { identity: '不该写入' } }, 7)).resolves.toBeTruthy()
+    expect(store.profiles).toHaveLength(0)
+  })
+})
+
+describe('assetService 按版本读取详情（P1-1）', () => {
+  beforeEach(reset)
+
+  it('指定 version 返回该版本图片与快照字段，不受后续编辑影响', async () => {
+    const created = await createAsset({ type: 'character', name: '版本角色', anchorText: 'v1 锚定词' }, 7, { identity: '少女' })
+    await addImages(
+      created.assetId,
+      [
+        { url: '/uploads/v1-a.png', sort: 0 },
+        { url: '/uploads/v1-b.png', sort: 1 },
+      ],
+      7,
+    )
+    await publishAsset(created.assetId, 7)
+    // 发布后编辑锚定词：历史版本读取应仍是 v1 的值
+    await updateAsset(created.assetId, { anchorText: 'v2 新锚定词' }, 7)
+
+    const v1 = await getAssetDetail(created.assetId, 1)
+    expect(v1.version).toBe(1)
+    expect(v1.images).toHaveLength(2)
+    expect((v1.asset as any).anchorText).toBe('v1 锚定词')
+    expect(v1.draftImages).toHaveLength(0)
+
+    const current = await getAssetDetail(created.assetId)
+    expect((current.asset as any).anchorText).toBe('v2 新锚定词')
+    expect(current.draftImages).toHaveLength(2)
+  })
+
+  it('指定不存在的版本返回 404', async () => {
+    const created = await createAsset({ type: 'pose', name: '缺版本' }, 7)
+    await expect(getAssetDetail(created.assetId, 9)).rejects.toMatchObject({ statusCode: 404 })
   })
 })

@@ -172,7 +172,7 @@ onMounted(() => {
 
 const statsOf = projectStats
 
-const totalShots = computed(() => projects.value.reduce((sum, item) => sum + item.shots.length, 0))
+const totalShots = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).shots, 0))
 const totalSeconds = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).seconds, 0))
 
 const cloudReady = computed(() => cloudAvailable.value && mode.value === 'local')

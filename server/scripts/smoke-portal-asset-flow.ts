@@ -127,7 +127,7 @@ async function main() {
     shotId = Number((shot as any).id)
     check('镜头创建成功', Boolean(shotId), JSON.stringify(shot).slice(0, 120))
 
-    const compiled = await compileProject(projectId)
+    const compiled = await compileProject(projectId, ownerId)
     const first: any = compiled.shots[0]
     check('编译返回镜头结果', Boolean(first?.promptZh))
     check('提示词含资产锚定词', String(first.promptZh).includes('银发红瞳少女'), String(first.promptZh).slice(0, 120))

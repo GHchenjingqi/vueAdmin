@@ -15,7 +15,11 @@ function wrap(fn: (req: any, res: any) => Promise<any>) {
 
 export const list = wrap((req) => assetService.listAssets(req.query))
 
-export const detail = wrap((req) => assetService.getAssetDetail(Number(req.params.id)))
+export const detail = wrap((req) => {
+  const version = req.query?.version === undefined || req.query?.version === '' ? undefined : Number(req.query.version)
+  if (version !== undefined && !Number.isFinite(version)) throw new AppError(400, 'version 必须是数字')
+  return assetService.getAssetDetail(Number(req.params.id), version)
+})
 
 export const create = wrap(async (req) => {
   const result = await assetService.createAsset(req.body, portalUserId(req), req.body.profile)

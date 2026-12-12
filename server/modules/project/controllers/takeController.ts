@@ -15,7 +15,7 @@ function wrap(fn: (req: any) => Promise<any>) {
 // 写操作都带 portalUserId：生成记录只能由项目所有者操作（复审 B-5）
 export const create = wrap((req) => takeService.createTake(Number(req.params.id), req.body, portalUserId(req)))
 
-export const detail = wrap((req) => takeService.getTake(Number(req.params.id)))
+export const detail = wrap((req) => takeService.getTake(Number(req.params.id), portalUserId(req)))
 
 export const list = wrap((req) => takeService.listTakes(Number(req.params.id), portalUserId(req)))
 

@@ -7,7 +7,8 @@ import type { QueryInterface } from 'sequelize'
  * 导致资产编辑器打开是空图、发布新版本又拿不到图。这里把 currentVersion 的图片整体复制
  * 一份到 currentVersion + 1，让「草稿 = 已发布副本 + 本版新增」的语义成立。
  *
- * 只补齐缺失的版本，已有草稿行的资产不动；新增行 id 变化不影响任何引用（引用走 assetId）。
+ * 只补齐缺失的行，已有草稿行（含手工上传的部分草稿）不动；新增行 id 变化不影响任何引用（引用走 assetId）。
+ * 幂等键为 (assetId, version, role, sort, url)：某个资产只补了一部分草稿时，其余已发布图仍会补齐。
  */
 export async function up(queryInterface: QueryInterface): Promise<void> {
   await queryInterface.sequelize.query(`
@@ -18,7 +19,12 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     WHERE a.currentVersion > 0
       AND i.version = a.currentVersion
       AND NOT EXISTS (
-        SELECT 1 FROM asset_images d WHERE d.assetId = i.assetId AND d.version = a.currentVersion + 1
+        SELECT 1 FROM asset_images d
+        WHERE d.assetId = i.assetId
+          AND d.version = i.version + 1
+          AND d.role = i.role
+          AND d.sort = i.sort
+          AND d.url = i.url
       )
   `)
 }

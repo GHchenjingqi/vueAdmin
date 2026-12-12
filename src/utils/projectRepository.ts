@@ -195,9 +195,17 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
       await projectApi.unbindAsset(projectId, remote.assetId)
     }
   }
-  const remoteIds = new Set(remoteBindings.map((b) => Number(b.assetId)))
+  const remoteIds = new Map(remoteBindings.map((row) => [Number(row.assetId), row]))
   for (const binding of desired) {
-    if (remoteIds.has(Number(binding.assetId))) continue
+    const remote = remoteIds.get(Number(binding.assetId))
+    // 四元组一致才跳过：改角色、改钉住版本、改权重/顺序都要 PATCH 回去（P1-1）
+    const same =
+      remote &&
+      Number(remote.assetVersion) === Number(binding.assetVersion) &&
+      String(remote.role) === String(binding.role) &&
+      Number(remote.weight ?? 1) === Number(binding.weight ?? 1) &&
+      Number(remote.sort ?? 0) === Number(binding.sort ?? 0)
+    if (same) continue
     await projectApi.bindAsset(projectId, {
       assetId: Number(binding.assetId),
       assetVersion: binding.assetVersion || undefined,

@@ -34,7 +34,9 @@
             · {{ recommendedPreset.summary }}
           </div>
           <div class="gen-actions">
-            <el-button type="primary" :icon="MagicStick" :disabled="!genStory.trim()" @click="generate">{{ t('portal.shotGenSubmit') }}</el-button>
+            <el-button type="primary" :icon="MagicStick" :loading="genLoading" :disabled="!genStory.trim()" @click="generate">
+              {{ t('portal.shotGenSubmit') }}
+            </el-button>
             <el-button @click="fillDemo">{{ t('portal.shotGenDemo') }}</el-button>
             <span class="gen-hint">{{ t('portal.shotGenHint') }}</span>
           </div>
@@ -100,7 +102,6 @@ import { useI18n } from '@/i18n'
 import { AppError } from '@/utils/errors'
 import { shotPresets, recommendPreset } from '@/data/shotPresets'
 import { lexiconReady, loadLexicons } from '@/data/lexiconAccess'
-import { generateShotTable } from '@/utils/shotGenerator'
 import { downloadBlob } from '@/utils/download'
 import { buildBase, buildExport, compileShots, emptyShot, lockSummary, shotId, shotsToCsv } from '@/utils/shotTable'
 import { resolveBindings, type ResolvedAsset } from '@/utils/assetCompile'
@@ -126,6 +127,8 @@ const genStory = ref('')
 const genPresetId = ref('')
 const genSubject = ref('')
 const genMatched = ref<string[]>([])
+/** 生成器改为按需加载：首次点击要拉分块，期间按钮进入 loading 避免重复触发 */
+const genLoading = ref(false)
 const presets = shotPresets
 const recommendedPreset = computed(() => recommendPreset(genStory.value))
 const genPlaceholder = computed(() => `${t('portal.shotGenPresetPlaceholder')} ${recommendedPreset.value.name}`)
@@ -277,13 +280,23 @@ const generate = async (): Promise<void> => {
       return
     }
   }
-  const result = generateShotTable({ story: genStory.value, presetId: genPresetId.value, subject: genSubject.value }, project.value.lock)
-  Object.assign(project.value.lock, result.lock)
-  project.value.shots = result.shots
-  project.value.status = 'storyboard'
-  genMatched.value = result.matched
-  selectedId.value = result.shots[0]?.id ?? ''
-  ElMessage.success(`${result.shots.length} ${t('portal.shotGenDone')}`)
+  genLoading.value = true
+  try {
+    // 生成器与三份词条数据都不在项目页首屏：首次点击时才拉取（P0-1）
+    await loadLexicons()
+    const { generateShotTable } = await import('@/utils/shotGenerator')
+    const result = generateShotTable({ story: genStory.value, presetId: genPresetId.value, subject: genSubject.value }, project.value.lock)
+    Object.assign(project.value.lock, result.lock)
+    project.value.shots = result.shots
+    project.value.status = 'storyboard'
+    genMatched.value = result.matched
+    selectedId.value = result.shots[0]?.id ?? ''
+    ElMessage.success(`${result.shots.length} ${t('portal.shotGenDone')}`)
+  } catch {
+    ElMessage.error(t('portal.shotGenLoadFailed'))
+  } finally {
+    genLoading.value = false
+  }
 }
 
 const filename = (): string => (project.value?.title || 'project').replace(/[\\/:*?"<>|\s]+/g, '-')
