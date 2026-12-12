@@ -1,6 +1,5 @@
-import { promptLibraryData, type PromptLibraryEntry } from '@/data/promptLibrary'
-import { styleData } from '@/data/styles'
-import { costumeData } from '@/data/costumes'
+import type { PromptLibraryEntry } from '@/data/promptLibrary'
+import { lexicons } from '@/data/lexiconAccess'
 
 /** 编排器级联选项节点 */
 export interface ComposerCascaderNode {
@@ -9,9 +8,9 @@ export interface ComposerCascaderNode {
   children?: ComposerCascaderNode[]
 }
 
-/** 按维度分组的素材库级联选项，叶子 value 为条目序号字符串 */
+/** 按维度分组的素材库级联选项，叶子 value 为条目序号字符串；词条未就绪时返回空列表 */
 export const libraryCascaderOptions = (libId: string): ComposerCascaderNode[] => {
-  const lib = promptLibraryData.libraries.find((item) => item.id === libId)
+  const lib = lexicons()?.library.promptLibraryData.libraries.find((item) => item.id === libId)
   if (!lib) return []
   return lib.dimensions.map((dimension) => ({
     value: dimension,
@@ -26,16 +25,18 @@ export const libraryCascaderOptions = (libId: string): ComposerCascaderNode[] =>
 }
 
 /** 风格下拉选项：按分类分组 */
-export const styleGroupedOptions = (() => {
+export const styleCascaderOptions = (): ComposerCascaderNode[] => {
+  const styleData = lexicons()?.styles.styleData
+  if (!styleData) return []
   return styleData.categories.map((category) => ({
     value: category,
     label: category,
     children: styleData.styles.filter((item) => item.category === category).map((item) => ({ value: item.id, label: item.styleName })),
   }))
-})()
+}
 
 const findEntry = (libId: string, no: string): PromptLibraryEntry | undefined => {
-  const lib = promptLibraryData.libraries.find((item) => item.id === libId)
+  const lib = lexicons()?.library.promptLibraryData.libraries.find((item) => item.id === libId)
   return lib?.entries.find((entry) => String(entry.no) === no)
 }
 
@@ -126,9 +127,11 @@ const joinEn = (parts: string[]): string => dedupe(parts.flatMap((p) => p.split(
 
 /** 按执行文档公式拼装提示词：画质基底 + 风格 + 人物/服装 + 场景道具 + 镜头构图 + 光影色彩 + 动态/画幅 */
 export const composePrompt = (input: ComposerInput): ComposerResult => {
+  const styleData = lexicons()?.styles.styleData
+  const costumeData = lexicons()?.costumes.costumeData
   const subject = input.subject.trim()
-  const styleEntry = styleData.styles.find((item) => item.id === input.styleId)
-  const costumeEntry = costumeData.prompts.find((item) => item.id === input.costumeKey)
+  const styleEntry = styleData?.styles.find((item) => item.id === input.styleId)
+  const costumeEntry = costumeData?.prompts.find((item) => item.id === input.costumeKey)
   const characterEntries = input.characterNos.map((no) => findEntry('characters', no)).filter(Boolean) as PromptLibraryEntry[]
   const sceneEntries = input.sceneNos.map((no) => findEntry('scene', no)).filter(Boolean) as PromptLibraryEntry[]
   const compositionEntries = input.compositionNos.map((no) => findEntry('composition', no)).filter(Boolean) as PromptLibraryEntry[]

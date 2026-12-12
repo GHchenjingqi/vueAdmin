@@ -1,7 +1,5 @@
 import { composePrompt, type ComposerInput, type ComposerResult } from '@/utils/promptComposer'
-import { costumeData } from '@/data/costumes'
-import { styleData } from '@/data/styles'
-import { promptLibraryData } from '@/data/promptLibrary'
+import { lexicons } from '@/data/lexiconAccess'
 import { normalizeShotStatus, type ShotStatus } from '@/utils/shotStatus'
 import { assetRoleLabel } from '@/utils/assetRole'
 import type { ResolvedAsset } from '@/utils/assetCompile'
@@ -99,7 +97,7 @@ export const lockIds = (lock: ShotLock): ComposerInput => ({
 export const buildBase = (lock: ShotLock): ComposerResult => composePrompt(lockIds(lock))
 
 const entryLabel = (libId: string, ids: string[]): string => {
-  const lib = promptLibraryData.libraries.find((item) => item.id === libId)
+  const lib = lexicons()?.library.promptLibraryData.libraries.find((item) => item.id === libId)
   if (!lib) return ''
   return ids
     .map((id) => lib.entries.find((entry) => String(entry.no) === id)?.item)
@@ -111,11 +109,11 @@ const entryLabel = (libId: string, ids: string[]): string => {
 export const lockSummary = (lock: ShotLock, assets: ResolvedAsset[] = []): string[] => {
   const ids = lockIds(lock)
   const parts: string[] = []
-  const costume = costumeData.prompts.find((item) => item.id === ids.costumeKey)
+  const costume = lexicons()?.costumes.costumeData.prompts.find((item) => item.id === ids.costumeKey)
   if (costume) {
     parts.push(`costumeKey: ${costume.id}（${costume.era} · ${costume.gender} · ${costume.scene}${costume.season ? `·${costume.season}` : ''}）`)
   }
-  const style = styleData.styles.find((item) => item.id === ids.styleId)
+  const style = lexicons()?.styles.styleData.styles.find((item) => item.id === ids.styleId)
   if (style) parts.push(`styleId: ${style.id}（${style.styleName}）`)
   const groups: [string, string, string[][]][] = [
     ['characters', '人物', asPaths(lock.characterNos)],
@@ -151,8 +149,8 @@ const assetAnchorLines = (assets: ResolvedAsset[]): string[] =>
 export const compileShots = (lock: ShotLock, rows: ShotRow[], assets: ResolvedAsset[] = []): CompiledShot[] => {
   const ids = lockIds(lock)
   const base = buildBase(lock)
-  const costume = costumeData.prompts.find((item) => item.id === ids.costumeKey)
-  const style = styleData.styles.find((item) => item.id === ids.styleId)
+  const costume = lexicons()?.costumes.costumeData.prompts.find((item) => item.id === ids.costumeKey)
+  const style = lexicons()?.styles.styleData.styles.find((item) => item.id === ids.styleId)
   const refs = refLines(lock)
   const assetLines = lockSummary(lock)
   const boundLines = assetAnchorLines(assets)
@@ -222,7 +220,7 @@ export const shotsToCsv = (data: ShotExport): string => {
 
 /** 从素材库反查级联路径，避免示例数据与实际维度名对不上 */
 const libraryPath = (libId: string, no: number): string[] => {
-  const lib = promptLibraryData.libraries.find((item) => item.id === libId)
+  const lib = lexicons()?.library.promptLibraryData.libraries.find((item) => item.id === libId)
   const entry = lib?.entries.find((item) => item.no === no)
   return entry ? [entry.dimension, String(entry.no)] : []
 }
@@ -296,8 +294,8 @@ export const normalizeShotDraft = (raw: unknown): { lock: ShotLock; shots: ShotR
 }
 
 export const sampleLock = (): ShotLock => {
-  const costume = costumeData.prompts.find((item) => item.id === 'tang-f-c')
-  const style = styleData.styles.find((item) => item.id === 'D003')
+  const costume = lexicons()?.costumes.costumeData.prompts.find((item) => item.id === 'tang-f-c')
+  const style = lexicons()?.styles.styleData.styles.find((item) => item.id === 'D003')
   return {
     project: '隋唐女子春日游园',
     characterAnchor: '同一位白衣女子，齐胸襦裙，双环髻，面容与服装在所有镜头中保持一致',

@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { costumeData } from '@/data/costumes'
 import { findPreset, recommendPreset, shotPresets } from '@/data/shotPresets'
+import { loadLexicons } from '@/data/lexiconAccess'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { buildBase, compileShots, emptyLock } from '@/utils/shotTable'
+
+// 词条数据改为懒加载：编译前先显式载入，测试语义与页面挂载后一致
+beforeAll(async () => {
+  await loadLexicons()
+})
 
 const DEMO = '明制汉服女子，雪夜推开院门，看见满院梅花，浅浅一笑'
 

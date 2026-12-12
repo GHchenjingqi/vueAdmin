@@ -99,6 +99,7 @@ import { MagicStick } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
 import { AppError } from '@/utils/errors'
 import { shotPresets, recommendPreset } from '@/data/shotPresets'
+import { lexiconReady, loadLexicons } from '@/data/lexiconAccess'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { downloadBlob } from '@/utils/download'
 import { buildBase, buildExport, compileShots, emptyShot, lockSummary, shotId, shotsToCsv } from '@/utils/shotTable'
@@ -138,6 +139,8 @@ const load = async (): Promise<void> => {
 
 onMounted(() => {
   void load()
+  // 词条数据按需异步加载，项目页首屏 JS 不再包含 costumes/styles/promptLibrary
+  void loadLexicons()
 })
 watch(
   () => route.params.id,
@@ -151,11 +154,20 @@ const stats = computed(() => ({
   seconds: (project.value?.shots ?? []).reduce((sum, row) => sum + Math.max(1, Number(row.seconds) || 4), 0),
 }))
 
-const base = computed(() => buildBase(project.value?.lock ?? { ...emptyShotLock() }))
+const base = computed(() => {
+  void lexiconReady.value
+  return buildBase(project.value?.lock ?? { ...emptyShotLock() })
+})
 /** 绑定资产解析结果：锚定词、负向词与参考图参与编译，绑定后提示词立刻变化 */
 const assetRefs = ref<ResolvedAsset[]>([])
-const compiled = computed(() => (project.value ? compileShots(project.value.lock, project.value.shots, assetRefs.value) : []))
-const lockedSummary = computed(() => (project.value ? lockSummary(project.value.lock, assetRefs.value) : []))
+const compiled = computed(() => {
+  void lexiconReady.value
+  return project.value ? compileShots(project.value.lock, project.value.shots, assetRefs.value) : []
+})
+const lockedSummary = computed(() => {
+  void lexiconReady.value
+  return project.value ? lockSummary(project.value.lock, assetRefs.value) : []
+})
 
 const syncAssetRefs = async (): Promise<void> => {
   const bindings = project.value?.assetBindings ?? []

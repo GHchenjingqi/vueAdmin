@@ -1,15 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { buildBase, compileShots, lockIds, sampleLock, type ShotLock, type ShotRow } from '../../src/utils/shotTable.js'
+import { loadLexicons } from '../../src/data/lexiconAccess.js'
 import { costumeData } from '../../src/data/costumes.js'
 import { styleData } from '../../src/data/styles.js'
 import { promptLibraryData } from '../../src/data/promptLibrary.js'
-import {
-  compileProjectShots,
-  type CompileShotInput,
-  type ResolvedAsset,
-  type ResolvedLexicon,
-  type ShotDraft,
-} from '../modules/project/services/compilerV2.js'
+import { compileProjectShots, type CompileShotInput, type ResolvedAsset, type ResolvedLexicon, type ShotDraft } from '../modules/project/services/compilerV2.js'
+
+// 前端词条改为懒加载后，编译前必须先载入；顶层 await 保证下方 sampleLock() 拿到真实数据
+await loadLexicons()
 
 /** 固定输入：前端锁定区与服务端快照必须来自同一份数据，否则比较无意义 */
 const FIXED_LOCK: ShotLock = {
@@ -41,8 +39,7 @@ const FIXED_ROWS: ShotRow[] = [
   },
 ]
 
-const findEntry = (libId: string, no: string) =>
-  promptLibraryData.libraries.find((lib) => lib.id === libId)?.entries.find((entry) => String(entry.no) === no)
+const findEntry = (libId: string, no: string) => promptLibraryData.libraries.find((lib) => lib.id === libId)?.entries.find((entry) => String(entry.no) === no)
 
 /** 把前端锁定区映射为服务端编译输入，词条取同一份静态数据 */
 function toServerInput(lock: ShotLock, rows: ShotRow[]) {

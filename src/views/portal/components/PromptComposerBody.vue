@@ -80,10 +80,11 @@
  * 该文件是 costumes / styles / promptLibrary 大数据的唯一入口，
  * 拆出后这三份数据不再随首页首屏加载。
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { composePrompt, libraryCascaderOptions, styleGroupedOptions, type ComposerCascaderNode, type ComposerInput } from '@/utils/promptComposer'
-import { costumeCascaderOptions } from '@/utils/costumeOptions'
+import { composePrompt, libraryCascaderOptions, styleCascaderOptions, type ComposerInput } from '@/utils/promptComposer'
+import { buildCostumeOptions } from '@/utils/costumeOptionNodes'
+import { lexiconReady, lexicons, loadLexicons } from '@/data/lexiconAccess'
 import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
@@ -98,48 +99,64 @@ const lightNos = ref<string[]>([])
 const cameraNos = ref<string[]>([])
 const special = ref('')
 
-const styleOptions: ComposerCascaderNode[] = styleGroupedOptions
-const costumeOptions = costumeCascaderOptions
+/** 词条数据懒加载：就绪后级联选项与提示词结果自动重建 */
+const styleOptions = computed(() => {
+  void lexiconReady.value
+  return styleCascaderOptions()
+})
+const costumeOptions = computed(() => {
+  void lexiconReady.value
+  const prompts = lexicons()?.costumes.costumeData.prompts
+  return prompts ? buildCostumeOptions(prompts) : []
+})
 
-const libraryFields = computed(() => [
-  {
-    libId: 'characters',
-    label: t('portal.composerCharacters'),
-    placeholder: t('portal.composerCharactersPlaceholder'),
-    options: libraryCascaderOptions('characters'),
-    model: characterNos,
-  },
-  {
-    libId: 'scene',
-    label: t('portal.composerScene'),
-    placeholder: t('portal.composerScenePlaceholder'),
-    options: libraryCascaderOptions('scene'),
-    model: sceneNos,
-  },
-  {
-    libId: 'composition',
-    label: t('portal.composerComposition'),
-    placeholder: t('portal.composerCompositionPlaceholder'),
-    options: libraryCascaderOptions('composition'),
-    model: compositionNos,
-  },
-  {
-    libId: 'lightcolor',
-    label: t('portal.composerLight'),
-    placeholder: t('portal.composerLightPlaceholder'),
-    options: libraryCascaderOptions('lightcolor'),
-    model: lightNos,
-  },
-  {
-    libId: 'camera',
-    label: t('portal.composerCamera'),
-    placeholder: t('portal.composerCameraPlaceholder'),
-    options: libraryCascaderOptions('camera'),
-    model: cameraNos,
-  },
-])
+onMounted(() => {
+  void loadLexicons()
+})
+
+const libraryFields = computed(() => {
+  void lexiconReady.value
+  return [
+    {
+      libId: 'characters',
+      label: t('portal.composerCharacters'),
+      placeholder: t('portal.composerCharactersPlaceholder'),
+      options: libraryCascaderOptions('characters'),
+      model: characterNos,
+    },
+    {
+      libId: 'scene',
+      label: t('portal.composerScene'),
+      placeholder: t('portal.composerScenePlaceholder'),
+      options: libraryCascaderOptions('scene'),
+      model: sceneNos,
+    },
+    {
+      libId: 'composition',
+      label: t('portal.composerComposition'),
+      placeholder: t('portal.composerCompositionPlaceholder'),
+      options: libraryCascaderOptions('composition'),
+      model: compositionNos,
+    },
+    {
+      libId: 'lightcolor',
+      label: t('portal.composerLight'),
+      placeholder: t('portal.composerLightPlaceholder'),
+      options: libraryCascaderOptions('lightcolor'),
+      model: lightNos,
+    },
+    {
+      libId: 'camera',
+      label: t('portal.composerCamera'),
+      placeholder: t('portal.composerCameraPlaceholder'),
+      options: libraryCascaderOptions('camera'),
+      model: cameraNos,
+    },
+  ]
+})
 
 const result = computed(() => {
+  void lexiconReady.value
   const input: ComposerInput = {
     subject: subject.value,
     styleId: stylePath.value.length === 2 ? stylePath.value[1] : '',

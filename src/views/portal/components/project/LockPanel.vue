@@ -119,10 +119,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n'
-import { libraryCascaderOptions, styleGroupedOptions } from '@/utils/promptComposer'
-import { costumeCascaderOptions } from '@/utils/costumeOptions'
+import { libraryCascaderOptions, styleCascaderOptions } from '@/utils/promptComposer'
+import { buildCostumeOptions } from '@/utils/costumeOptionNodes'
+import { lexiconReady, lexicons, loadLexicons } from '@/data/lexiconAccess'
 import type { ShotLock } from '@/utils/shotTable'
 import type { ProjectAssetBinding } from '@/utils/projectStore'
 import AssetPicker, { type AssetPickItem } from '@/views/portal/components/asset/AssetPicker.vue'
@@ -191,13 +192,40 @@ const onBindingsChange = (items: AssetPickItem[]): void => {
   emit('update:bindings', [...others, ...currentRoleItems])
 }
 
-const costumeOptions = costumeCascaderOptions
-const styleOptions = styleGroupedOptions
-const characterOptions = libraryCascaderOptions('characters')
-const sceneOptions = libraryCascaderOptions('scene')
-const compositionOptions = libraryCascaderOptions('composition')
-const lightOptions = libraryCascaderOptions('lightcolor')
-const cameraOptions = libraryCascaderOptions('camera')
+/** 级联选项来自懒加载的词条数据：数据到位后 lexiconReady 触发重建，未到位时为空列表 */
+const costumeOptions = computed(() => {
+  void lexiconReady.value
+  const prompts = lexicons()?.costumes.costumeData.prompts
+  return prompts ? buildCostumeOptions(prompts) : []
+})
+const styleOptions = computed(() => {
+  void lexiconReady.value
+  return styleCascaderOptions()
+})
+const characterOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('characters')
+})
+const sceneOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('scene')
+})
+const compositionOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('composition')
+})
+const lightOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('lightcolor')
+})
+const cameraOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('camera')
+})
+
+onMounted(() => {
+  void loadLexicons()
+})
 </script>
 
 <style scoped>

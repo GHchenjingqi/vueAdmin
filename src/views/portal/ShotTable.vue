@@ -300,7 +300,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowUp, ArrowDown, Delete, DocumentCopy, MagicStick, Plus } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
@@ -308,8 +308,9 @@ import { shotPresets, recommendPreset } from '@/data/shotPresets'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { copyText } from '@/utils/clipboard'
 import { downloadBlob } from '@/utils/download'
-import { libraryCascaderOptions, styleGroupedOptions } from '@/utils/promptComposer'
+import { libraryCascaderOptions, styleCascaderOptions } from '@/utils/promptComposer'
 import { costumeCascaderOptions } from '@/utils/costumeOptions'
+import { lexiconReady, loadLexicons } from '@/data/lexiconAccess'
 import {
   buildBase,
   buildExport,
@@ -413,16 +414,45 @@ const generate = async (): Promise<void> => {
 }
 
 const costumeOptions = costumeCascaderOptions
-const styleOptions = styleGroupedOptions
-const characterOptions = libraryCascaderOptions('characters')
-const sceneOptions = libraryCascaderOptions('scene')
-const compositionOptions = libraryCascaderOptions('composition')
-const lightOptions = libraryCascaderOptions('lightcolor')
-const cameraOptions = libraryCascaderOptions('camera')
+/** 素材库与风格选项依赖懒加载词条：就绪后重建（该页已下线，仅保留可运行） */
+const styleOptions = computed(() => {
+  void lexiconReady.value
+  return styleCascaderOptions()
+})
+const characterOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('characters')
+})
+const sceneOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('scene')
+})
+const compositionOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('composition')
+})
+const lightOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('lightcolor')
+})
+const cameraOptions = computed(() => {
+  void lexiconReady.value
+  return libraryCascaderOptions('camera')
+})
+
+onMounted(() => {
+  void loadLexicons()
+})
 
 const base = computed(() => buildBase(lock))
-const compiled = computed(() => compileShots(lock, shots.value))
-const lockedSummary = computed(() => lockSummary(lock))
+const compiled = computed(() => {
+  void lexiconReady.value
+  return compileShots(lock, shots.value)
+})
+const lockedSummary = computed(() => {
+  void lexiconReady.value
+  return lockSummary(lock)
+})
 const totalSeconds = computed(() => compiled.value.reduce((sum, shot) => sum + shot.seconds, 0))
 const allText = computed(() => compiled.value.map((shot) => shot.text).join('\n\n' + '—'.repeat(24) + '\n\n'))
 const previewText = computed(() => {

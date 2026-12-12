@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ detail: vi.fn() }))
 
@@ -8,8 +8,13 @@ vi.mock('@/api/asset', () => ({
 }))
 
 import { resolveBindings } from '@/utils/assetCompile'
+import { loadLexicons } from '@/data/lexiconAccess'
 import { compileShots, emptyLock, lockSummary } from '@/utils/shotTable'
 import type { ProjectAssetBinding } from '@/utils/projectStore'
+
+beforeAll(async () => {
+  await loadLexicons()
+})
 
 const binding = (over: Partial<ProjectAssetBinding> = {}): ProjectAssetBinding => ({
   assetId: 1,
