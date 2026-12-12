@@ -72,6 +72,30 @@ DB_PASSWORD=<actual> node scripts/migrate-cloud-to-mysql.mjs --verify
 | 服务端 typecheck | 通过 |
 | 服务端测试 | 382 通过；7 项 `workflowEngine.test.ts` 失败为既有基线问题 |
 
+### 4.1 本地复验（2026-12-12，C-3 收口）
+
+隔离库 `vue_admin_cutover_test`（同机 3306，新建空库，未触碰正在使用的 `vue_admin`），凭据用环境变量覆盖、不写回仓库：
+
+```powershell
+$env:DB_NAME='vue_admin_cutover_test'; $env:DB_PASSWORD='<本机实际密码>'
+npm --prefix server run migrate
+node scripts/sync-cloud-uploads.mjs --dry-run
+node scripts/migrate-cloud-to-mysql.mjs --dry-run
+node scripts/migrate-cloud-to-mysql.mjs --apply
+node scripts/migrate-cloud-to-mysql.mjs --verify
+```
+
+| 项 | 结果 |
+| --- | --- |
+| uploads 前提 | 清单 1647 个文件全部存在（本地 1659 个，多出的 12 个为历史遗留，保留不动） |
+| dry-run | 七项对账全绿（prompts 368 / images 1646 / users 6 / favorites 12 / assets 314 / versions 314 / uploads 1647） |
+| migrate | 17 个迁移全部执行，含本批新增 `20261212_000001_asset-draft-image-baseline` |
+| apply | 事务提交；写入资产 314、版本 314、资产图片 1536、角色档案 3、项目 1、镜头 3、模板 2、词条 7/318/262/148 |
+| verify | 19 张表数量逐项一致 |
+| 回填迁移真实性 | 在「已有 1536 条 v1 图片」的库上重跑该迁移，生成 314 个资产 × 1536 行草稿基线，主图唯一、无重复行；再跑一次行数不变（`NOT EXISTS` 幂等） |
+
+复验结论：**runbook 的 dry-run / apply / verify 三步在真实 MySQL 8.4 上全绿**，本批新增的回填迁移不依赖空库顺序，存量库直接执行即可生效且可重复执行。
+
 校验和口径（避免误报）：
 
 - 两侧都先按 `id` 升序再取摘要（`db.json` 的数组顺序不保证按 id）。
