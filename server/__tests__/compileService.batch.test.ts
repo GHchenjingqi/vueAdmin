@@ -163,6 +163,17 @@ describe('编译上下文批量加载（P1-1 / P1-2）', () => {
     expect(third.promptZh).toBe(first.promptZh)
   })
 
+  it('lexiconKeys 支持「库:序号」字符串与对象两种写法（C-2）', async () => {
+    h.store.project.lockSnapshot = { title: '无路径项目', lexiconKeys: ['scene:61', { libraryId: 'camera', no: 1 }] }
+    h.store.entries = [
+      { id: 7, libraryId: 'scene', no: 61, promptZh: '雪夜古宅' },
+      { id: 10, libraryId: 'camera', no: 1, promptZh: '缓慢推镜' },
+    ]
+    const batch = await loadCompileBatch(1, [1])
+    expect(batch.lexicon.scene).toEqual(['雪夜古宅'])
+    expect(batch.lexicon.camera).toEqual(['缓慢推镜'])
+  })
+
   it('词条缺失时不注入空片段', async () => {
     h.store.project.lockSnapshot = { title: '无词条项目', characterAnchor: '同一位女子' }
     h.store.style = null
