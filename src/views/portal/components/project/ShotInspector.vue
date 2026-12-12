@@ -5,7 +5,10 @@
         <h2>{{ t('portal.wbInspectorTitle') }}</h2>
         <p>{{ t('portal.wbInspectorTip') }}</p>
       </div>
-      <span v-if="shot" class="insp-badge">{{ model.id }}</span>
+      <div v-if="shot" class="insp-tags">
+        <el-tag size="small" effect="plain" :type="statusTone">{{ t(statusKey) }}</el-tag>
+        <span class="insp-badge">{{ model.id }}</span>
+      </div>
     </div>
 
     <template v-if="model">
@@ -63,11 +66,17 @@ import { useI18n } from '@/i18n'
 import CompilePreview from './CompilePreview.vue'
 import type { ComposerResult } from '@/utils/promptComposer'
 import type { CompiledShot, ShotRow } from '@/utils/shotTable'
+import { SHOT_STATUS_I18N, SHOT_STATUS_TONE, normalizeShotStatus } from '@/utils/shotStatus'
 
 const props = defineProps<{ shot: ShotRow | null; compiled: CompiledShot[]; base: ComposerResult }>()
 
 // 检视器直接写父级选中的镜头行（单一数据源），computed 只做空值收窄
 const model = computed(() => props.shot as ShotRow)
+
+// 状态由编译/生成流程推进，这里只展示，不提供手动切换
+const statusKey = computed(() => SHOT_STATUS_I18N[normalizeShotStatus(props.shot?.status)])
+
+const statusTone = computed(() => SHOT_STATUS_TONE[normalizeShotStatus(props.shot?.status)])
 
 const { t } = useI18n()
 </script>
@@ -110,6 +119,13 @@ const { t } = useI18n()
   color: #fff;
   background: var(--brand);
   border-radius: var(--radius-pill);
+}
+
+.insp-tags {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
 }
 
 .insp-fields {

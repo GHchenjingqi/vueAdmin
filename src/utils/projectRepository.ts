@@ -6,6 +6,7 @@
  */
 import { projectApi, projectApiAvailable } from '@/api/project'
 import { emptyLock, type ShotLock, type ShotRow } from '@/utils/shotTable'
+import { normalizeShotStatus } from '@/utils/shotStatus'
 import {
   createProject as createLocal,
   deleteProject as deleteLocal,
@@ -46,6 +47,7 @@ const fromRemoteShot = (shot: {
   dialogue: string | null
   negativePrompt: string | null
   actionPrompt: string | null
+  status: string
 }): ShotRow => ({
   id: `R${shot.id}`,
   name: shot.name ?? '',
@@ -55,6 +57,7 @@ const fromRemoteShot = (shot: {
   transition: shot.transition ?? '',
   dialogue: shot.dialogue ?? '',
   negativePrompt: shot.negativePrompt ?? '',
+  status: normalizeShotStatus(shot.status),
 })
 
 const toShotInput = (row: ShotRow) => ({

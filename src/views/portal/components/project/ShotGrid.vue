@@ -14,6 +14,7 @@
           <span class="row-badge">{{ row.id }}</span>
           <span class="row-time">{{ compiled[index]?.start }} → {{ compiled[index]?.end }}</span>
           <span class="row-name">{{ row.name || t('portal.wbUntitledShot') }}</span>
+          <el-tag class="row-status" size="small" effect="plain" :type="statusTone(row)">{{ t(statusKey(row)) }}</el-tag>
           <div class="row-actions" @click.stop>
             <el-button link :disabled="index === 0" :icon="ArrowUp" :title="t('portal.shotMoveUp')" @click="emit('move', { index, direction: -1 })" />
             <el-button
@@ -66,8 +67,14 @@
 import { ArrowUp, ArrowDown, Delete, DocumentCopy, MagicStick, Plus } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
 import type { CompiledShot, ShotRow } from '@/utils/shotTable'
+import { SHOT_STATUS_I18N, SHOT_STATUS_TONE, normalizeShotStatus } from '@/utils/shotStatus'
 
 defineProps<{ shots: ShotRow[]; compiled: CompiledShot[]; selectedId: string }>()
+
+// 状态只读展示：本地草稿缺省 draft，旧值由 normalizeShotStatus 归一
+const statusKey = (row: ShotRow): string => SHOT_STATUS_I18N[normalizeShotStatus(row.status)]
+
+const statusTone = (row: ShotRow) => SHOT_STATUS_TONE[normalizeShotStatus(row.status)]
 
 const emit = defineEmits<{
   (e: 'add'): void
@@ -163,6 +170,10 @@ const { t } = useI18n()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.row-status {
+  flex: none;
 }
 
 .row-actions {

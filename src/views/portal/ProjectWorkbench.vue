@@ -216,7 +216,8 @@ const moveShot = (payload: { index: number; direction: -1 | 1 }): void => {
 
 const duplicateShot = (index: number): void => {
   if (!project.value) return
-  project.value.shots.splice(index + 1, 0, { ...project.value.shots[index] })
+  // 复制的是内容，不是生成结果：新镜头一律回到草稿态，避免误显示「已完成」
+  project.value.shots.splice(index + 1, 0, { ...project.value.shots[index], status: 'draft' })
   renumber()
 }
 

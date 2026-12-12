@@ -7,9 +7,11 @@
  */
 import request from '@/utils/request'
 import type { ShotLock, ShotRow } from '@/utils/shotTable'
+import type { ShotStatus } from '@/utils/shotStatus'
 
 export type ProjectStatus = 'draft' | 'storyboard' | 'generating' | 'review' | 'done' | 'archived'
-export type ShotStatus = 'draft' | 'compiled' | 'generated' | 'locked'
+/** 镜头状态与后端 ENUM 同一来源，定义见 utils/shotStatus */
+export type { ShotStatus }
 
 export interface VideoProject {
   id: number

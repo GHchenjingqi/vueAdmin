@@ -2,6 +2,7 @@ import { composePrompt, type ComposerInput, type ComposerResult } from '@/utils/
 import { costumeData } from '@/data/costumes'
 import { styleData } from '@/data/styles'
 import { promptLibraryData } from '@/data/promptLibrary'
+import { normalizeShotStatus, type ShotStatus } from '@/utils/shotStatus'
 
 /** 镜头表中的一行：一个可独立生成、可独立重抽的片段 */
 export interface ShotRow {
@@ -15,6 +16,8 @@ export interface ShotRow {
   dialogue?: string
   /** 单镜追加的负向词，与基底负向词叠加 */
   negativePrompt?: string
+  /** 镜头状态，与后端 ENUM 一致；本地新建为 draft，旧草稿缺省也按 draft */
+  status?: ShotStatus
 }
 
 /**
@@ -228,6 +231,7 @@ export const emptyShot = (index: number): ShotRow => ({
   transition: '',
   dialogue: '',
   negativePrompt: '',
+  status: 'draft',
 })
 
 /** 归一化草稿中的镜头行：字段缺失、类型异常、非法时长一并修正 */
@@ -243,6 +247,7 @@ const normalizeShotRows = (rows: unknown[]): ShotRow[] =>
       transition: asText(row.transition),
       dialogue: asText(row.dialogue),
       negativePrompt: asText(row.negativePrompt),
+      status: normalizeShotStatus(row.status),
     }
   })
 
