@@ -79,6 +79,7 @@ export interface CompileShotInput {
 }
 
 export interface CompiledReference {
+  assetId: number
   assetCode: string
   role: string
   imageId: number
@@ -135,6 +136,7 @@ function buildReferences(assets: ResolvedAsset[]): CompiledReference[] {
   for (const asset of sorted) {
     for (const img of asset.images) {
       refs.push({
+        assetId: asset.assetId,
         assetCode: asset.code,
         role: asset.role,
         imageId: img.id,

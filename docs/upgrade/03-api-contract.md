@@ -45,11 +45,12 @@
 
 ## 编译 `/compile`
 
-| 方法 | 路径                    | 说明                                           |
-| ---- | ----------------------- | ---------------------------------------------- |
-| POST | `/projects/:id/compile` | 全量编译，返回每镜 `CompiledShot` + `timecode` |
+| 方法 | 路径                    | 说明                                                                            |
+| ---- | ----------------------- | ------------------------------------------------------------------------------- |
+| POST | `/projects/:id/compile` | 全量编译，返回 `{ projectId, compilerVersion, shots: CompiledShot[] }`          |
+| POST | `/shots/:id/compile`    | 单镜编译，返回 `CompiledShot`；命中 project.version 缓存时多一个 `cached: true` |
 
-`CompiledShot` 契约（与计划 5.3 一致）：
+`CompiledShot` 契约（与计划 5.3 一致，2026-12-12 P1-4 对齐）：
 
 ```ts
 interface CompiledShot {
@@ -58,12 +59,14 @@ interface CompiledShot {
   negativeZh: string
   negativeEn: string
   params: Record<string, unknown>
-  references: Array<{ assetCode: string; role: string; imageId: number; url: string; weight: number }>
+  references: Array<{ assetId: number; assetCode: string; role: string; imageId: number; url: string; weight: number }>
   warnings: string[]
   trace: { assetCodes: string[]; lexiconKeys: string[]; templateId?: number; modelKey?: string }
   timecode: { start: string; end: string }
 }
 ```
+
+注意区分：`CompiledShot.negativeZh` 是**编译产物的负向词**（拼接质量基底/服饰/资产/模板/本镜而来）；镜头实体上的 `negativePrompt` 是**用户输入的原始负向词**，两者不同名、不可互换。
 
 ## 词条与模型（P5 / P7）
 

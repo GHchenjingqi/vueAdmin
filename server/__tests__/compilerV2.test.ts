@@ -54,7 +54,7 @@ describe('Compiler v2 纯函数', () => {
     expect(out.negativeZh).toContain('换脸')
     expect(out.negativeZh).toContain('现代服饰')
     expect(out.params).toMatchObject({ aspectRatio: '16:9', fps: 24, durationSec: 4, shotCode: 'S01' })
-    expect(out.references[0]).toMatchObject({ assetCode: 'CH-0001', role: 'character', imageId: 11, weight: 1.2 })
+    expect(out.references[0]).toMatchObject({ assetId: 1, assetCode: 'CH-0001', role: 'character', imageId: 11, weight: 1.2 })
     expect(out.trace).toMatchObject({ assetCodes: ['CH-0001'], lexiconKeys: ['char-01'] })
     expect(out.timecode).toEqual({ start: '00:00', end: '00:04' })
   })

@@ -124,14 +124,35 @@ export interface ImportLockResult {
   shots: number
 }
 
+/** 编译产物的参考图：与后端 `CompiledReference` 一致，按角色顺序排列 */
+export interface CompiledReference {
+  assetId: number
+  assetCode: string
+  role: string
+  imageId: number
+  url: string
+  weight: number
+}
+
+/** 单镜编译结果：与后端 compilerV2 的 `CompiledShot` 逐字对齐 */
 export interface CompiledShotResult {
   promptZh: string
   promptEn: string
-  negativePrompt: string
-  references: string[]
+  negativeZh: string
+  negativeEn: string
+  params: Record<string, unknown>
+  references: CompiledReference[]
   warnings: string[]
-  startTime: number
-  endTime: number
+  trace: { assetCodes: string[]; lexiconKeys: string[]; templateId?: number; modelKey?: string }
+  timecode: { start: string; end: string }
+  /** 仅单镜编译：命中 project.version 缓存时为 true */
+  cached?: boolean
+}
+
+export interface CompiledProjectResult {
+  projectId: number
+  compilerVersion: string
+  shots: CompiledShotResult[]
 }
 
 export const projectApi = {
@@ -169,7 +190,7 @@ export const projectApi = {
     return request.post<{ updated: number }>(`/projects/${projectId}/shots/reorder`, { items })
   },
   compileProject(projectId: number | string) {
-    return request.post<{ shots: CompiledShotResult[] }>(`/projects/${projectId}/compile`, {})
+    return request.post<CompiledProjectResult>(`/projects/${projectId}/compile`, {})
   },
   compileShot(shotId: number | string) {
     return request.post<CompiledShotResult>(`/shots/${shotId}/compile`, {})
