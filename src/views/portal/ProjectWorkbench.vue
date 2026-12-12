@@ -4,7 +4,7 @@
 
     <div class="wb-grid">
       <aside class="wb-col wb-left">
-        <LockPanel :lock="project.lock" :summary="lockedSummary" />
+        <LockPanel :lock="project.lock" :summary="lockedSummary" :bindings="project.assetBindings" @update:bindings="onBindingsChange" />
       </aside>
 
       <main class="wb-col wb-center">
@@ -101,7 +101,7 @@ import { shotPresets, recommendPreset } from '@/data/shotPresets'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { downloadBlob } from '@/utils/download'
 import { buildBase, buildExport, compileShots, emptyShot, lockSummary, shotId, shotsToCsv } from '@/utils/shotTable'
-import { type LocalProject } from '@/utils/projectStore'
+import { type LocalProject, type ProjectAssetBinding } from '@/utils/projectStore'
 import { detectProjectMode, getProject, saveProject, type ProjectMode } from '@/utils/projectRepository'
 import ProjectHeader from './components/project/ProjectHeader.vue'
 import LockPanel from './components/project/LockPanel.vue'
@@ -150,6 +150,12 @@ const stats = computed(() => ({
 const base = computed(() => buildBase(project.value?.lock ?? { ...emptyShotLock() }))
 const compiled = computed(() => (project.value ? compileShots(project.value.lock, project.value.shots) : []))
 const lockedSummary = computed(() => (project.value ? lockSummary(project.value.lock) : []))
+
+/** 锁定区资产绑定变更：本地模式直接暂存，远程模式随自动保存同步到 /projects/:id/assets */
+const onBindingsChange = (bindings: ProjectAssetBinding[]): void => {
+  if (!project.value) return
+  project.value.assetBindings = bindings
+}
 const totalSeconds = computed(() => stats.value.seconds)
 const overTarget = computed(() => Boolean(project.value?.targetDuration) && totalSeconds.value > Number(project.value?.targetDuration))
 

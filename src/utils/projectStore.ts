@@ -13,6 +13,19 @@ export const LEGACY_DRAFT_KEY = 'portal-shot-table-draft-v1'
 
 export type LocalProjectStatus = 'draft' | 'storyboard' | 'done'
 
+/** 项目绑定资产：字段对齐后端 ProjectAsset，本地模式也用同一结构暂存 */
+export interface ProjectAssetBinding {
+  assetId: number
+  assetVersion: number
+  role: 'character' | 'costume' | 'scene' | 'style' | 'prop' | 'reference'
+  weight: number
+  sort: number
+  locked: number
+  /** 仅本地展示用，后端不存 */
+  name?: string
+  coverImage?: string
+}
+
 export interface LocalProject {
   id: string
   code: string
@@ -25,6 +38,7 @@ export interface LocalProject {
   coverUrl: string
   lock: ShotLock
   shots: ShotRow[]
+  assetBindings: ProjectAssetBinding[]
   createdAt: string
   updatedAt: string
   /** 远程模式：服务端项目版本，保存时用于乐观锁 */
@@ -52,6 +66,24 @@ export const projectCode = (existing: LocalProject[], now = new Date()): string 
   return `${prefix}${pad(max + 1, 3)}`
 }
 
+const normalizeAssetBindings = (value: unknown): ProjectAssetBinding[] => {
+  if (!Array.isArray(value)) return []
+  const roles = new Set(['character', 'costume', 'scene', 'style', 'prop', 'reference'])
+  return value
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object')
+    .map((row) => ({
+      assetId: Number(row.assetId),
+      assetVersion: Number(row.assetVersion) || 0,
+      role: roles.has(String(row.role)) ? (row.role as ProjectAssetBinding['role']) : 'reference',
+      weight: Number(row.weight) || 1,
+      sort: Number(row.sort) || 0,
+      locked: row.locked === undefined ? 1 : Number(row.locked) ? 1 : 0,
+      name: row.name === undefined ? undefined : asText(row.name),
+      coverImage: row.coverImage === undefined ? undefined : asText(row.coverImage),
+    }))
+    .filter((row) => Number.isFinite(row.assetId) && row.assetId > 0)
+}
+
 const normalizeProject = (raw: unknown): LocalProject | null => {
   if (!raw || typeof raw !== 'object') return null
   const item = raw as Record<string, unknown>
@@ -71,6 +103,7 @@ const normalizeProject = (raw: unknown): LocalProject | null => {
     coverUrl: asText(item.coverUrl),
     lock: draft.lock,
     shots: draft.shots,
+    assetBindings: normalizeAssetBindings(item.assetBindings),
     createdAt: asText(item.createdAt) || now,
     updatedAt: asText(item.updatedAt) || now,
     remoteVersion: typeof item.remoteVersion === 'number' ? item.remoteVersion : undefined,
@@ -123,6 +156,7 @@ export const createProject = (input: { title: string; synopsis?: string; aspectR
     coverUrl: '',
     lock: emptyLock(),
     shots: [],
+    assetBindings: [],
     createdAt: now,
     updatedAt: now,
   }

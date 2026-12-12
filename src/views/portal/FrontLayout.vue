@@ -77,6 +77,10 @@
             <el-icon><Collection /></el-icon>
             <span>{{ t('portal.navPromptLibrary') }}</span>
           </router-link>
+          <router-link to="/portal/assets" class="side-nav-item">
+            <el-icon><Box /></el-icon>
+            <span>{{ t('portal.assetNav') }}</span>
+          </router-link>
           <router-link to="/portal/projects" class="side-nav-item">
             <el-icon><Files /></el-icon>
             <span>{{ t('portal.projectNav') }}</span>
@@ -135,6 +139,7 @@ import {
   Tickets,
   Brush,
   Collection,
+  Box,
 } from '@element-plus/icons-vue'
 import { authApi } from '@/api'
 import { useUserStore } from '@/stores'

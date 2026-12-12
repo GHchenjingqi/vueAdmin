@@ -43,5 +43,21 @@ export type {
 } from './prompt'
 export { portalApi } from './portal'
 export type { PortalCategory, PortalPrompt, PortalListQuery, PortalPayload, PortalParentOption, CostumeEffectItem } from './portal'
+export { assetApi, assetApiAvailable } from './asset'
+export type {
+  AssetType,
+  AssetStatus,
+  AssetVisibility,
+  AssetImageRole,
+  VisualAsset,
+  AssetImage,
+  AssetVersion,
+  CharacterProfile,
+  AssetDetail,
+  AssetListData,
+  AssetInput,
+  ProfileInput,
+  AssetImageInput,
+} from './asset'
 export { skillApi } from './skill'
 export type { SkillItem, SkillAttachment, SkillPayload, SkillUploadResult } from './skill'

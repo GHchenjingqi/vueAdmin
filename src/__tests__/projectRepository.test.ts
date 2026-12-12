@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   updateShot: vi.fn(),
   removeShot: vi.fn(),
   reorder: vi.fn(),
+  bindAsset: vi.fn(),
+  unbindAsset: vi.fn(),
 }))
 
 vi.mock('@/api/project', () => ({
@@ -23,6 +25,8 @@ vi.mock('@/api/project', () => ({
     updateShot: mocks.updateShot,
     removeShot: mocks.removeShot,
     reorder: mocks.reorder,
+    bindAsset: mocks.bindAsset,
+    unbindAsset: mocks.unbindAsset,
   },
 }))
 
@@ -117,6 +121,7 @@ describe('项目仓储模式切换与远程映射', () => {
       status: 'storyboard',
       coverUrl: '',
       lock: { characterAnchor: '同一只猫' } as never,
+      assetBindings: [],
       shots: [
         { id: 'S01', name: '镜头一', seconds: 5, actionPrompt: '奔跑', camera: '推镜', transition: '切' },
         { id: 'S02', name: '镜头二', seconds: 4, actionPrompt: '走近', camera: '拉镜', transition: '淡入' },
@@ -133,5 +138,54 @@ describe('项目仓储模式切换与远程映射', () => {
       { shotId: 7, sort: 1 },
       { shotId: 8, sort: 2 },
     ])
+  })
+
+  it('远程保存按 assetId 差集补绑与解绑资产，保持幂等', async () => {
+    mocks.available.mockResolvedValue(true)
+    // 首次 detail(['assets']) 返回已有绑定 [101, 102]；最终 detail 返回空绑定即可
+    mocks.detail
+      .mockResolvedValueOnce({
+        data: {
+          project: remoteProject,
+          shots: [],
+          assets: [
+            { assetId: 101, assetVersion: 1, role: 'character', weight: 1, sort: 0, locked: 1 },
+            { assetId: 102, assetVersion: 1, role: 'costume', weight: 1, sort: 1, locked: 1 },
+          ],
+        },
+      })
+      .mockResolvedValue({ data: { project: remoteProject, shots: [], assets: [] } })
+    mocks.update.mockResolvedValue({ data: {} })
+    mocks.reorder.mockResolvedValue({ data: { updated: 0 } })
+    const repo = await loadRepo()
+
+    const base = {
+      code: 'PJ-20261211-001',
+      title: '远程项目',
+      synopsis: '',
+      aspectRatio: '16:9',
+      fps: 24,
+      targetDuration: null,
+      status: 'draft' as const,
+      coverUrl: '',
+      lock: { characterAnchor: '' } as never,
+      shots: [],
+      createdAt: remoteProject.createdAt,
+      updatedAt: remoteProject.updatedAt,
+    }
+    // 期望保留 101、解绑 102、补绑 103
+    await repo.saveProject('remote', {
+      ...base,
+      id: '12',
+      assetBindings: [
+        { assetId: 101, assetVersion: 1, role: 'character', weight: 1, sort: 0, locked: 1 },
+        { assetId: 103, assetVersion: 2, role: 'scene', weight: 1, sort: 1, locked: 1 },
+      ],
+    })
+
+    expect(mocks.unbindAsset).toHaveBeenCalledTimes(1)
+    expect(mocks.unbindAsset).toHaveBeenCalledWith(12, 102)
+    expect(mocks.bindAsset).toHaveBeenCalledTimes(1)
+    expect(mocks.bindAsset).toHaveBeenCalledWith(12, expect.objectContaining({ assetId: 103, assetVersion: 2, role: 'scene' }))
   })
 })

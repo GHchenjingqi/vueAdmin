@@ -13,6 +13,7 @@ import {
   listProjects as listLocal,
   saveProject as saveLocal,
   type LocalProject,
+  type ProjectAssetBinding,
 } from '@/utils/projectStore'
 
 export type ProjectMode = 'local' | 'remote'
@@ -83,6 +84,14 @@ const fromRemote = (
     updatedAt: string
   },
   shots: Parameters<typeof fromRemoteShot>[0][],
+  assets: Array<{
+    assetId: number
+    assetVersion: number
+    role: ProjectAssetBinding['role']
+    weight: number
+    sort: number
+    locked: number
+  }> = [],
 ): LocalProject => ({
   id: String(project.id),
   code: project.code,
@@ -95,6 +104,14 @@ const fromRemote = (
   coverUrl: project.coverUrl ?? '',
   lock: (project.lockSnapshot as unknown as ShotLock) ?? emptyLock(),
   shots: shots.map(fromRemoteShot),
+  assetBindings: assets.map((a) => ({
+    assetId: a.assetId,
+    assetVersion: a.assetVersion,
+    role: a.role,
+    weight: Number(a.weight) || 1,
+    sort: a.sort ?? 0,
+    locked: a.locked ?? 1,
+  })),
   createdAt: project.createdAt,
   updatedAt: project.updatedAt,
   remoteVersion: project.version,
@@ -107,8 +124,8 @@ export const listProjects = async (mode: ProjectMode): Promise<LocalProject[]> =
   return Promise.all(
     res.data.list.map(async (project) => {
       try {
-        const detail = await projectApi.detail(project.id, ['shots'])
-        return fromRemote(detail.data.project, detail.data.shots ?? [])
+        const detail = await projectApi.detail(project.id, ['shots', 'assets'])
+        return fromRemote(detail.data.project, detail.data.shots ?? [], detail.data.assets ?? [])
       } catch {
         return fromRemote(project, [])
       }
@@ -119,8 +136,8 @@ export const listProjects = async (mode: ProjectMode): Promise<LocalProject[]> =
 export const getProject = async (mode: ProjectMode, id: string): Promise<LocalProject | null> => {
   if (mode === 'local') return getLocal(id)
   try {
-    const res = await projectApi.detail(id, ['shots'])
-    return fromRemote(res.data.project, res.data.shots ?? [])
+    const res = await projectApi.detail(id, ['shots', 'assets'])
+    return fromRemote(res.data.project, res.data.shots ?? [], res.data.assets ?? [])
   } catch {
     return null
   }
@@ -138,8 +155,8 @@ export const createProject = async (
     fps: 24,
     targetDuration: input.targetDuration ?? null,
   })
-  const detail = await projectApi.detail(res.data.projectId, ['shots'])
-  return fromRemote(detail.data.project, detail.data.shots ?? [])
+  const detail = await projectApi.detail(res.data.projectId, ['shots', 'assets'])
+  return fromRemote(detail.data.project, detail.data.shots ?? [], detail.data.assets ?? [])
 }
 
 export const deleteProject = async (mode: ProjectMode, id: string): Promise<void> => {
@@ -161,6 +178,29 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
     status: project.status,
     lockSnapshot: project.lock,
   })
+
+  // 同步资产绑定：以 assetId 为键做差集，幂等地补绑/解绑
+  const remoteDetail = await projectApi.detail(projectId, ['assets'])
+  const remoteBindings = remoteDetail.data.assets ?? []
+  const desired = project.assetBindings ?? []
+  const desiredIds = new Set(desired.map((b) => Number(b.assetId)))
+  for (const remote of remoteBindings) {
+    if (!desiredIds.has(Number(remote.assetId))) {
+      await projectApi.unbindAsset(projectId, remote.assetId)
+    }
+  }
+  const remoteIds = new Set(remoteBindings.map((b) => Number(b.assetId)))
+  for (const binding of desired) {
+    if (remoteIds.has(Number(binding.assetId))) continue
+    await projectApi.bindAsset(projectId, {
+      assetId: Number(binding.assetId),
+      assetVersion: binding.assetVersion || undefined,
+      role: binding.role,
+      weight: binding.weight,
+      sort: binding.sort,
+      locked: binding.locked,
+    })
+  }
 
   const ids = [...(project.remoteShotIds ?? [])]
   const keep: number[] = []
@@ -187,6 +227,6 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
     )
   }
 
-  const detail = await projectApi.detail(projectId, ['shots'])
-  return fromRemote(detail.data.project, detail.data.shots ?? [])
+  const detail = await projectApi.detail(projectId, ['shots', 'assets'])
+  return fromRemote(detail.data.project, detail.data.shots ?? [], detail.data.assets ?? [])
 }

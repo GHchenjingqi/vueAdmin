@@ -63,10 +63,33 @@ export interface ProjectListData {
   pageSize: number
 }
 
+export type ProjectAssetRole = 'character' | 'costume' | 'scene' | 'style' | 'prop' | 'reference'
+
+/** 项目绑定资产，字段对齐 server/modules/project/models/ProjectAsset.ts */
+export interface ProjectAsset {
+  id: number
+  projectId: number
+  assetId: number
+  assetVersion: number
+  role: ProjectAssetRole
+  weight: number
+  sort: number
+  locked: number
+}
+
 export interface ProjectDetail {
   project: VideoProject
   shots?: VideoShot[]
-  assets?: Array<Record<string, unknown>>
+  assets?: ProjectAsset[]
+}
+
+export interface BindAssetInput {
+  assetId: number
+  assetVersion?: number
+  role: ProjectAssetRole
+  weight?: number
+  sort?: number
+  locked?: number
 }
 
 export interface ProjectInput {
@@ -117,6 +140,12 @@ export const projectApi = {
   },
   detail(id: number | string, withRelated: Array<'shots' | 'assets'> = ['shots']) {
     return request.get<ProjectDetail>(`/projects/${id}`, { params: { with: withRelated.join(',') } })
+  },
+  bindAsset(projectId: number | string, data: BindAssetInput) {
+    return request.post<ProjectAsset>(`/projects/${projectId}/assets`, data)
+  },
+  unbindAsset(projectId: number | string, assetId: number | string) {
+    return request.delete<{ message: string }>(`/projects/${projectId}/assets/${assetId}`)
   },
   create(data: ProjectInput) {
     return request.post<{ projectId: number; code: string }>('/projects', data)

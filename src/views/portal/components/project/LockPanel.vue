@@ -105,6 +105,16 @@
       </template>
       <span v-else class="locked-empty">{{ t('portal.shotLockedEmpty') }}</span>
     </div>
+
+    <div v-if="bindings" class="asset-binding">
+      <div class="asset-binding-head">
+        <label>{{ t('portal.assetNav') }}</label>
+        <el-select v-model="bindRole" style="width: 130px">
+          <el-option v-for="opt in roleOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+        </el-select>
+      </div>
+      <AssetPicker :fixed-type="fixedAssetType" :model-value="pickerItems" @update:model-value="onBindingsChange" />
+    </div>
   </section>
 </template>
 
@@ -114,14 +124,72 @@ import { useI18n } from '@/i18n'
 import { libraryCascaderOptions, styleGroupedOptions } from '@/utils/promptComposer'
 import { costumeCascaderOptions } from '@/utils/costumeOptions'
 import type { ShotLock } from '@/utils/shotTable'
+import type { ProjectAssetBinding } from '@/utils/projectStore'
+import AssetPicker, { type AssetPickItem } from '@/views/portal/components/asset/AssetPicker.vue'
+import type { AssetType } from '@/api/asset'
 
-const props = defineProps<{ lock: ShotLock; summary: string[] }>()
+const props = defineProps<{
+  lock: ShotLock
+  summary: string[]
+  bindings?: ProjectAssetBinding[]
+}>()
+const emit = defineEmits<{ (e: 'update:bindings', value: ProjectAssetBinding[]): void }>()
 
 // 编辑器直接写父级传入的响应式对象（单一数据源），computed 仅作只读引用，不整体替换
 const model = computed(() => props.lock)
 
 const { t } = useI18n()
 const moreOpen = ref(false)
+
+const roleOptions = [
+  { value: 'character', label: '角色' },
+  { value: 'costume', label: '服饰' },
+  { value: 'scene', label: '场景' },
+  { value: 'style', label: '风格' },
+  { value: 'prop', label: '道具' },
+  { value: 'reference', label: '参考' },
+] as const
+const bindRole = ref<(typeof roleOptions)[number]['value']>('character')
+
+/** 资产域没有 style 类型；style/reference 角色不固定资产类型，放开筛选 */
+const fixedAssetType = computed<AssetType | undefined>(() => {
+  const role = bindRole.value
+  if (role === 'character' || role === 'costume' || role === 'scene' || role === 'prop') return role
+  return undefined
+})
+
+const roleToAssetType = (role: ProjectAssetBinding['role']): AssetPickItem['type'] => {
+  if (role === 'character' || role === 'costume' || role === 'scene' || role === 'prop') return role
+  return 'character'
+}
+
+const pickerItems = computed<AssetPickItem[]>(() =>
+  (props.bindings ?? [])
+    .filter((b) => b.role === bindRole.value)
+    .map((b) => ({
+      assetId: b.assetId,
+      version: b.assetVersion,
+      name: b.name ?? `#${b.assetId}`,
+      type: roleToAssetType(b.role),
+      coverImage: b.coverImage,
+    })),
+)
+
+/** AssetPicker 选择回写：替换当前 role 的绑定，保留其他 role */
+const onBindingsChange = (items: AssetPickItem[]): void => {
+  const others = (props.bindings ?? []).filter((b) => b.role !== bindRole.value)
+  const currentRoleItems: ProjectAssetBinding[] = items.map((item, index) => ({
+    assetId: item.assetId,
+    assetVersion: item.version,
+    role: bindRole.value,
+    weight: 1,
+    sort: index,
+    locked: 1,
+    name: item.name,
+    coverImage: item.coverImage,
+  }))
+  emit('update:bindings', [...others, ...currentRoleItems])
+}
 
 const costumeOptions = costumeCascaderOptions
 const styleOptions = styleGroupedOptions
@@ -229,5 +297,22 @@ const cameraOptions = libraryCascaderOptions('camera')
 .locked-empty {
   font-size: 12px;
   color: var(--ink-3);
+}
+
+.asset-binding {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
+}
+.asset-binding-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.asset-binding-head label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 </style>

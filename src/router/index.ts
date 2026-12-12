@@ -102,6 +102,18 @@ const routes = [
         redirect: { name: 'PortalProjects' },
       },
       {
+        path: 'assets',
+        name: 'PortalAssets',
+        component: () => import('@/views/portal/AssetSquare.vue'),
+        meta: { title: '资产库' },
+      },
+      {
+        path: 'assets/:id',
+        name: 'PortalAssetEditor',
+        component: () => import('@/views/portal/AssetEditor.vue'),
+        meta: { title: '资产编辑器' },
+      },
+      {
         path: 'projects',
         name: 'PortalProjects',
         component: () => import('@/views/portal/ProjectList.vue'),
