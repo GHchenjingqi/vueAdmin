@@ -15,5 +15,7 @@
 
 ## 其他约定
 - 分支：`prompt`；核心改动完成后提交推送。
-- 构建自动生成的 `components.d.ts` 改动需 `git checkout --` 还原，不提交。
+- 构建自动生成的 `components.d.ts` 改动需 `git checkout --` 还原，不提交。typecheck/build 可能给它加入 `ElCascader` 全局声明，从而触发一批 `CascaderOption` 类型报错（PromptComposer / PublishPrompt / PromptManage / ShotTable）；还原后再跑 `npx vue-tsc --noEmit` 即通过，属生成文件污染，不是源码问题。
 - 已知基线问题：`workflowEngine.test.ts` 7 例失败与本项目改动无关。
+- 构建必须在原生 Windows 环境（PowerShell）执行 `npm run build`。Git Bash 下 `import.meta.glob` 会把路径解析成 `/d/codes/web/...`，导致 `Could not resolve ".../d:/codes/web/src/modules/knowledge/views/CategoryManager.vue"` 构建失败。
+- `dist/` → `prompt-cloud/client/` 同步统一用 `cp -r dist/. prompt-cloud/client/` 覆盖式复制；不要用 `rm -rf` 清理 client。
