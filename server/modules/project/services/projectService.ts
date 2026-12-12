@@ -1,8 +1,9 @@
-import { Op, fn, col } from 'sequelize'
+import { Op, fn, col, type Transaction } from 'sequelize'
 import VideoProject, { type ProjectStatus } from '../models/VideoProject.js'
 import ProjectAsset, { type ProjectAssetRole } from '../models/ProjectAsset.js'
 import VideoShot, { type ShotStatus } from '../models/VideoShot.js'
 import AssetVersion from '../../asset/models/AssetVersion.js'
+import sequelize from '../../../config/database.js'
 import { AppError } from '../../../middleware/errorHandler.js'
 
 /** 项目编号 PJ-YYYYMMDD-NNN，按已有同日编号取最大序号 +1。纯函数，便于测试 */
@@ -292,13 +293,8 @@ export async function addShot(projectId: number, input: ShotInput, ownerId: numb
   return row.toJSON()
 }
 
-export async function updateShot(shotId: number, input: Partial<ShotInput> & { version?: number }, ownerId: number) {
-  const shot = await VideoShot.findOne({ where: { id: shotId } })
-  if (!shot) throw new AppError(404, '镜头不存在')
-  const project = await VideoProject.findOne({ where: { id: (shot as any).projectId, isDeleted: 0 } })
-  if (!project || (project as any).ownerId !== ownerId) throw new AppError(403, '只有创建者可以修改镜头')
-  await assertVersion(shot, input.version)
-
+/** 镜头更新补丁：只处理显式传入的字段，camera 兼容旧字段名 */
+function shotUpdatePatch(input: Partial<ShotInput>): any {
   const patch: any = {}
   for (const key of ['name', 'actionPrompt', 'shotSize', 'cameraAngle', 'transition', 'dialogue', 'sfx', 'negativePrompt', 'continuityMode', 'sort'] as const) {
     if (input[key] !== undefined) patch[key] = input[key]
@@ -308,8 +304,20 @@ export async function updateShot(shotId: number, input: Partial<ShotInput> & { v
   if (input.seconds !== undefined || input.durationSec !== undefined) {
     patch.durationSec = normalizeSeconds(input.seconds ?? input.durationSec)
   }
-  // 内容变更后旧编译结果失效：回到草稿态并清空 promptZh/promptEn，避免继续显示过期提示词（复审 B-2）
-  const contentChanged = CONTENT_FIELDS.some((key) => key in patch && String(patch[key] ?? '') !== String((shot as any)[key] ?? ''))
+  return patch
+}
+
+const sameValue = (next: unknown, prev: unknown): boolean => String(next ?? '') === String(prev ?? '')
+
+/**
+ * 应用镜头补丁：内容变化才重置编译结果；无变化直接返回 none，不写库（P2 写放大）。
+ * 返回 content 表示内容变了（调用方需递增项目版本使编译缓存失效）。
+ */
+async function applyShotUpdate(row: any, input: Partial<ShotInput>, transaction?: Transaction): Promise<'none' | 'meta' | 'content'> {
+  const patch = shotUpdatePatch(input)
+  const changed = Object.keys(patch).some((key) => !sameValue(patch[key], row[key]))
+  if (!changed) return 'none'
+  const contentChanged = CONTENT_FIELDS.some((key) => key in patch && !sameValue(patch[key], row[key]))
   if (contentChanged) {
     patch.status = 'draft' as ShotStatus
     patch.promptZh = null
@@ -317,10 +325,114 @@ export async function updateShot(shotId: number, input: Partial<ShotInput> & { v
     patch.compilerVersion = null
     patch.compiledAt = null
   }
-  patch.version = Number((shot as any).version) + 1
-  await shot.update(patch)
-  if (contentChanged) await bumpProjectVersion(project)
+  patch.version = Number(row.version) + 1
+  await row.update(patch, transaction ? { transaction } : undefined)
+  return contentChanged ? 'content' : 'meta'
+}
+
+export async function updateShot(shotId: number, input: Partial<ShotInput> & { version?: number }, ownerId: number) {
+  const shot = await VideoShot.findOne({ where: { id: shotId } })
+  if (!shot) throw new AppError(404, '镜头不存在')
+  const project = await VideoProject.findOne({ where: { id: (shot as any).projectId, isDeleted: 0 } })
+  if (!project || (project as any).ownerId !== ownerId) throw new AppError(403, '只有创建者可以修改镜头')
+  await assertVersion(shot, input.version)
+  const level = await applyShotUpdate(shot, input)
+  if (level === 'content') await bumpProjectVersion(project)
   return (await VideoShot.findOne({ where: { id: shotId } }))!.toJSON()
+}
+
+export interface FullSaveInput {
+  project?: Partial<ProjectInput> & { status?: ProjectStatus; version?: number; lockSnapshot?: Record<string, unknown> }
+  shots?: Array<ShotInput & { id?: number; version?: number }>
+  assets?: Array<{ assetId: number; assetVersion?: number; role: ProjectAssetRole; weight?: number; sort?: number; locked?: number }>
+}
+
+/**
+ * 整项目保存：项目、绑定、镜头与排序在一个事务内完成，任一步校验失败整体回滚（P2-3）。
+ * 项目版本只递增一次，避免逐镜头保存产生的多次写与半更新。
+ */
+export async function saveProjectFull(projectId: number, input: FullSaveInput, ownerId: number) {
+  const project = await VideoProject.findOne({ where: { id: projectId, isDeleted: 0 } })
+  if (!project) throw new AppError(404, '项目不存在')
+  if ((project as any).ownerId !== ownerId) throw new AppError(403, '只有创建者可以保存项目')
+  const projectInput = input.project ?? {}
+  await assertVersion(project, projectInput.version)
+
+  const projectPatch: any = {}
+  for (const key of ['title', 'synopsis', 'aspectRatio', 'fps', 'targetDuration', 'styleAssetId', 'costumeAssetId', 'status', 'lockSnapshot'] as const) {
+    if (projectInput[key] !== undefined) projectPatch[key] = projectInput[key]
+  }
+  if (projectPatch.title !== undefined) {
+    projectPatch.title = String(projectPatch.title).trim()
+    if (!projectPatch.title) throw new AppError(400, '项目名不能为空')
+  }
+  projectPatch.version = Number((project as any).version) + 1
+
+  // 先校验镜头归属与版本：冲突在写入前中止，避免项目字段已更新才发现镜头过期
+  const existingShots = (await VideoShot.findAll({ where: { projectId } })) as any[]
+  const shotById = new Map<number, any>(existingShots.map((row) => [Number(row.id), row]))
+  for (const item of input.shots ?? []) {
+    if (!item.id) continue
+    const row = shotById.get(Number(item.id))
+    if (!row) throw new AppError(400, `镜头 ${item.id} 不属于本项目`)
+    await assertVersion(row, item.version)
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    await project.update(projectPatch, { transaction })
+
+    // 绑定：按 assetId + role 做差集；未指定版本时取资产最新版本
+    const existingAssets = (await ProjectAsset.findAll({ where: { projectId }, transaction })) as any[]
+    const wantedKeys = new Set((input.assets ?? []).map((row) => `${row.assetId}:${row.role}`))
+    for (const row of existingAssets) {
+      if (!wantedKeys.has(`${row.assetId}:${row.role}`)) await row.destroy({ transaction })
+    }
+    const existingByKey = new Map(existingAssets.map((row) => [`${row.assetId}:${row.role}`, row]))
+    let assetSort = 0
+    for (const asset of input.assets ?? []) {
+      if (!asset.assetId || !asset.role) throw new AppError(400, 'assetId 与 role 必填')
+      let assetVersion = asset.assetVersion
+      if (assetVersion === undefined || assetVersion === null) {
+        const versionRow = await AssetVersion.findOne({ where: { assetId: asset.assetId }, order: [['version', 'DESC']], transaction })
+        assetVersion = versionRow ? Number((versionRow as any).version) : 1
+      }
+      const values = { assetVersion, weight: asset.weight ?? 1, sort: asset.sort ?? assetSort, locked: asset.locked ?? 1 }
+      const row = existingByKey.get(`${asset.assetId}:${asset.role}`)
+      if (row) await row.update(values, { transaction })
+      else await ProjectAsset.create({ projectId, assetId: asset.assetId, role: asset.role, ...values } as any, { transaction })
+      assetSort++
+    }
+
+    // 镜头：按传入顺序更新/创建，未出现的删除，最后统一重排；内容变化沿用 B-2 的重置规则
+    const ordered: any[] = []
+    const keep = new Set<number>()
+    let nextNo = existingShots.reduce((max, row) => Math.max(max, Number(row.shotNo) || 0), 0) + 1
+    for (const item of input.shots ?? []) {
+      if (item.id) {
+        const row = shotById.get(Number(item.id))!
+        await applyShotUpdate(row, item, transaction)
+        ordered.push(row)
+        keep.add(Number(row.id))
+      } else {
+        const created = await VideoShot.create({ projectId, ...shotPatch(item, nextNo, ordered.length + 1) } as any, { transaction })
+        nextNo++
+        ordered.push(created)
+        keep.add(Number((created as any).id))
+      }
+    }
+    for (const row of existingShots) {
+      if (!keep.has(Number(row.id))) await row.destroy({ transaction })
+    }
+    for (let index = 0; index < ordered.length; index++) {
+      const row = ordered[index]
+      const target = { sort: index + 1, shotNo: index + 1, code: shotCode(index + 1) }
+      if (Number(row.sort) !== target.sort || Number(row.shotNo) !== target.shotNo || row.code !== target.code) {
+        await row.update(target, { transaction })
+      }
+    }
+  })
+
+  return getProject(projectId, ['shots', 'assets'])
 }
 
 export async function deleteShot(shotId: number, ownerId: number) {

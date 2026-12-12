@@ -46,7 +46,7 @@ export function clearCompileCache(): void {
   cache.clear()
 }
 
-type AssetPair = { assetId: number; version: number; role: string; imageId?: number | null }
+type AssetPair = { assetId: number; version: number; role: string; imageId?: number | null; weight: number }
 
 interface CompileBatch {
   lock: ProjectLockSnapshot
@@ -147,12 +147,14 @@ export async function loadCompileBatch(projectId: number, shotIds: number[]): Pr
       assetId: Number(row.assetId),
       version: Number(row.assetVersion),
       role: String(row.role),
+      weight: Number(row.weight) || 1,
     })),
     ...(shotAssets as any[]).map((row) => ({
       assetId: Number(row.assetId),
       version: Number(row.assetVersion),
       role: String(row.role),
       imageId: row.refImageId,
+      weight: Number(row.weight) || 1,
     })),
   ]
   const assetIds = [...new Set(pairs.map((pair) => pair.assetId))]
@@ -197,6 +199,7 @@ export function contextForShot(batch: CompileBatch, shotRow: any): Omit<CompileS
       assetId: Number(row.assetId),
       version: Number(row.assetVersion),
       role: String(row.role),
+      weight: Number(row.weight) || 1,
     })),
     ...batch.shotAssets
       .filter((row) => Number(row.shotId) === Number(shotRow.id))
@@ -205,6 +208,7 @@ export function contextForShot(batch: CompileBatch, shotRow: any): Omit<CompileS
         version: Number(row.assetVersion),
         role: String(row.role),
         imageId: row.refImageId,
+        weight: Number(row.weight) || 1,
       })),
   ]
   const resolved: ResolvedAsset[] = []
@@ -228,7 +232,7 @@ export function contextForShot(batch: CompileBatch, shotRow: any): Omit<CompileS
       anchorText: snapshot.anchorText ?? asset.anchorText ?? null,
       negativeText: snapshot.negativeText ?? asset.negativeText ?? null,
       lexiconKey: snapshot.lexiconKey ?? asset.lexiconKey ?? null,
-      weight: 1,
+      weight: pair.weight,
       images: images.filter((img) => img.url),
     })
   }

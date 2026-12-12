@@ -130,11 +130,25 @@ const fromRemote = (
   assetCount: project.assetCount ?? assets.length,
 })
 
+export interface ProjectPage {
+  list: LocalProject[]
+  total: number
+}
+
+/** 分页读取项目：远程模式带 total，供列表页判断是否被截断（P3） */
+export const listProjectsPage = async (mode: ProjectMode, page = 1, pageSize = 20): Promise<ProjectPage> => {
+  if (mode === 'local') {
+    const list = listLocal()
+    return { list, total: list.length }
+  }
+  const res = await projectApi.list({ page, pageSize })
+  return { list: res.data.list.map((project) => fromRemote(project, [])), total: res.data.total }
+}
+
 /** 列表只发一次请求：镜头数/总时长/资产数由服务端聚合返回，不再逐个拉详情（B-3） */
 export const listProjects = async (mode: ProjectMode): Promise<LocalProject[]> => {
-  if (mode === 'local') return listLocal()
-  const res = await projectApi.list({ page: 1, pageSize: 100 })
-  return res.data.list.map((project) => fromRemote(project, []))
+  const page = await listProjectsPage(mode, 1, 100)
+  return page.list
 }
 
 export const getProject = async (mode: ProjectMode, id: string): Promise<LocalProject | null> => {
@@ -173,76 +187,34 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
   const projectId = Number(project.id)
   if (!Number.isFinite(projectId) || projectId <= 0) throw new Error('远程项目 id 无效')
 
-  await projectApi.update(projectId, {
-    title: project.title,
-    synopsis: project.synopsis,
-    aspectRatio: project.aspectRatio,
-    fps: project.fps,
-    targetDuration: project.targetDuration,
-    status: project.status,
-    lockSnapshot: project.lock,
-    // 乐观锁：带上读取时的版本，双标签页后写会拿到 409 而不是静默覆盖（A-5）
-    version: project.remoteVersion,
-  })
-
-  // 同步资产绑定：以 assetId 为键做差集，幂等地补绑/解绑
-  const remoteDetail = await projectApi.detail(projectId, ['assets'])
-  const remoteBindings = remoteDetail.data.assets ?? []
-  const desired = project.assetBindings ?? []
-  const desiredIds = new Set(desired.map((b) => Number(b.assetId)))
-  for (const remote of remoteBindings) {
-    if (!desiredIds.has(Number(remote.assetId))) {
-      await projectApi.unbindAsset(projectId, remote.assetId)
-    }
-  }
-  const remoteIds = new Map(remoteBindings.map((row) => [Number(row.assetId), row]))
-  for (const binding of desired) {
-    const remote = remoteIds.get(Number(binding.assetId))
-    // 四元组一致才跳过：改角色、改钉住版本、改权重/顺序都要 PATCH 回去（P1-1）
-    const same =
-      remote &&
-      Number(remote.assetVersion) === Number(binding.assetVersion) &&
-      String(remote.role) === String(binding.role) &&
-      Number(remote.weight ?? 1) === Number(binding.weight ?? 1) &&
-      Number(remote.sort ?? 0) === Number(binding.sort ?? 0)
-    if (same) continue
-    await projectApi.bindAsset(projectId, {
+  // 整项目一次提交：项目、绑定、镜头与排序由服务端单事务写入，避免多请求半更新（P2-3）
+  const res = await projectApi.saveFull(projectId, {
+    project: {
+      title: project.title,
+      synopsis: project.synopsis,
+      aspectRatio: project.aspectRatio,
+      fps: project.fps,
+      targetDuration: project.targetDuration,
+      status: project.status,
+      lockSnapshot: project.lock,
+      version: project.remoteVersion,
+    },
+    shots: project.shots.map((shot, index) => {
+      const numericId = Number(String(shot.id).replace(/^R/, ''))
+      return {
+        ...toShotInput(shot),
+        id: Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+        version: project.remoteShotVersions?.[index],
+      }
+    }),
+    assets: (project.assetBindings ?? []).map((binding) => ({
       assetId: Number(binding.assetId),
-      assetVersion: binding.assetVersion || undefined,
+      assetVersion: binding.assetVersion,
       role: binding.role,
       weight: binding.weight,
       sort: binding.sort,
       locked: binding.locked,
-    })
-  }
-
-  const ids = [...(project.remoteShotIds ?? [])]
-  const versions = [...(project.remoteShotVersions ?? [])]
-  const keep: number[] = []
-  for (let index = 0; index < project.shots.length; index++) {
-    const payload = toShotInput(project.shots[index])
-    const existingId = ids[index]
-    if (existingId) {
-      await projectApi.updateShot(existingId, { ...payload, version: versions[index] })
-      keep.push(existingId)
-    } else {
-      const created = await projectApi.addShot(projectId, payload)
-      ids[index] = created.data.id
-      versions[index] = Number(created.data.version) || 1
-      keep.push(created.data.id)
-    }
-  }
-  for (const oldId of ids) {
-    if (oldId && !keep.includes(oldId)) await projectApi.removeShot(oldId)
-  }
-  const ordered = ids.slice(0, project.shots.length).filter((id): id is number => Boolean(id))
-  if (ordered.length) {
-    await projectApi.reorder(
-      projectId,
-      ordered.map((shotId, index) => ({ shotId, sort: index + 1 })),
-    )
-  }
-
-  const detail = await projectApi.detail(projectId, ['shots', 'assets'])
-  return fromRemote(detail.data.project, detail.data.shots ?? [], detail.data.assets ?? [])
+    })),
+  })
+  return fromRemote(res.data.project, res.data.shots ?? [], res.data.assets ?? [])
 }

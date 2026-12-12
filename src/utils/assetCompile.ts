@@ -56,7 +56,8 @@ const loadMeta = async (assetId: number, version: number): Promise<AssetMeta | n
       negativeText: asset.negativeText ?? '',
       coverUrl: cover?.url ?? '',
     }
-    metaCache.set(key, meta)
+    // 钉住版本的元数据可缓存；未钉版本（0）每次同步都取最新，避免资产发新版后预览仍是旧图
+    if (version > 0) metaCache.set(key, meta)
     return meta
   } catch {
     // 解析失败不缓存：接口恢复后下一次编辑能补上

@@ -94,6 +94,13 @@ export interface BindAssetInput {
   locked?: number
 }
 
+/** 整项目保存：项目、镜头与绑定一次性提交，服务端单事务写入 */
+export interface FullSaveInput {
+  project: Partial<ProjectInput> & { status?: ProjectStatus; lockSnapshot?: unknown; version?: number }
+  shots?: Array<ShotInput & { id?: number; version?: number }>
+  assets?: BindAssetInput[]
+}
+
 export interface ProjectInput {
   title: string
   synopsis?: string | null
@@ -175,6 +182,9 @@ export const projectApi = {
   },
   update(id: number | string, data: Partial<ProjectInput> & { status?: ProjectStatus; lockSnapshot?: unknown; version?: number }) {
     return request.patch<VideoProject>(`/projects/${id}`, data)
+  },
+  saveFull(projectId: number | string, data: FullSaveInput) {
+    return request.put<ProjectDetail>(`/projects/${projectId}/save`, data)
   },
   remove(id: number | string) {
     return request.delete<null>(`/projects/${id}`)

@@ -309,8 +309,8 @@ import { generateShotTable } from '@/utils/shotGenerator'
 import { copyText } from '@/utils/clipboard'
 import { downloadBlob } from '@/utils/download'
 import { libraryCascaderOptions, styleCascaderOptions } from '@/utils/promptComposer'
-import { costumeCascaderOptions } from '@/utils/costumeOptions'
-import { lexiconReady, loadLexicons } from '@/data/lexiconAccess'
+import { buildCostumeOptions } from '@/utils/costumeOptionNodes'
+import { lexiconReady, lexicons, loadLexicons } from '@/data/lexiconAccess'
 import {
   buildBase,
   buildExport,
@@ -413,7 +413,10 @@ const generate = async (): Promise<void> => {
   ElMessage.success(`${result.shots.length} ${t('portal.shotGenDone')}`)
 }
 
-const costumeOptions = costumeCascaderOptions
+const costumeOptions = computed(() => {
+  void lexiconReady.value
+  return buildCostumeOptions(lexicons()?.costumes.costumeData.prompts ?? [])
+})
 /** 素材库与风格选项依赖懒加载词条：就绪后重建（该页已下线，仅保留可运行） */
 const styleOptions = computed(() => {
   void lexiconReady.value

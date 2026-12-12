@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('../config/database.js', () => ({ default: {} }))
+// transaction 直通到底，保证整项目保存的多表写入在测试里按顺序执行
+vi.mock('../config/database.js', () => ({
+  default: {
+    transaction: async (fn: (t: unknown) => Promise<unknown>) => fn({}),
+  },
+}))
 
 const { store, VideoProject, ProjectAsset, VideoShot, ShotTake, AssetVersion, AssetImage, VisualAsset, ShotAsset } = vi.hoisted(() => {
   const store = {
@@ -169,6 +174,8 @@ import {
   unbindAsset,
   addShot,
   updateShot,
+  saveProjectFull,
+  getProject,
   listProjects,
   reorderShots,
   normalizeLockImport,
@@ -350,6 +357,71 @@ describe('projectService 项目与镜头链路', () => {
     const sorted = await updateShot(shot.id, { sort: 3 }, 7)
     expect(sorted.status).toBe('ready')
     expect(sorted.promptZh).toBe('新提示词')
+  })
+
+  it('内容未变的保存不升版本、不重写镜头（P2 写放大）', async () => {
+    const created = await createProject({ title: '无变化保存' }, 7)
+    const shot = await addShot(created.projectId, { name: 'A', actionPrompt: '推门', seconds: 4 }, 7)
+    const row: any = await VideoShot.findOne({ where: { id: shot.id } })
+    const shotVersion = Number(row.version)
+    const projectBefore = Number((await VideoProject.findOne({ where: { id: created.projectId } }))!.version)
+
+    const same = await updateShot(shot.id, { name: 'A', actionPrompt: '推门', seconds: 4 }, 7)
+    expect(Number(same.version)).toBe(shotVersion)
+    expect(Number((await VideoProject.findOne({ where: { id: created.projectId } }))!.version)).toBe(projectBefore)
+
+    const changed = await updateShot(shot.id, { actionPrompt: '推门后转身' }, 7)
+    expect(Number(changed.version)).toBe(shotVersion + 1)
+  })
+
+  it('整项目保存单事务：项目、绑定、镜头增删改排一次完成（P2-3）', async () => {
+    const created = await createProject({ title: '整项目保存' }, 7)
+    const projectVersion = Number(((await getProject(created.projectId, [])) as any).project.version)
+    const first = await addShot(created.projectId, { name: 'A', seconds: 4 }, 7)
+    const second = await addShot(created.projectId, { name: 'B', seconds: 4 }, 7)
+    const before: any = await getProject(created.projectId, ['shots', 'assets'])
+    const firstBefore = before.shots.find((row: any) => row.id === first.id)
+
+    const saved: any = await saveProjectFull(
+      created.projectId,
+      {
+        project: { title: '整项目保存-改', version: projectVersion },
+        shots: [
+          { id: first.id, name: 'A2', seconds: 6, actionPrompt: '推门', version: firstBefore.version },
+          { name: 'C', seconds: 3, actionPrompt: '转身' },
+        ],
+        assets: [{ assetId: 11, role: 'character', assetVersion: 2, weight: 1.2 }],
+      },
+      7,
+    )
+
+    expect(saved.project.title).toBe('整项目保存-改')
+    expect(Number(saved.project.version)).toBe(projectVersion + 1)
+    expect(saved.shots.map((row: any) => row.name)).toEqual(['A2', 'C'])
+    expect(saved.shots.map((row: any) => row.shotNo)).toEqual([1, 2])
+    expect(saved.shots[0].version).toBe(Number(firstBefore.version) + 1)
+    expect(saved.shots[0].status).toBe('draft')
+    expect(saved.shots.some((row: any) => row.id === second.id)).toBe(false)
+    expect(saved.assets).toHaveLength(1)
+    expect(saved.assets[0]).toMatchObject({ assetId: 11, assetVersion: 2, weight: 1.2 })
+  })
+
+  it('整项目保存的镜头版本冲突在写入前中止（P2-3）', async () => {
+    const created = await createProject({ title: '回滚校验' }, 7)
+    const projectVersion = Number(((await getProject(created.projectId, [])) as any).project.version)
+    const shot = await addShot(created.projectId, { name: 'A', seconds: 4 }, 7)
+    await expect(
+      saveProjectFull(
+        created.projectId,
+        {
+          project: { title: '不应落库', version: projectVersion },
+          shots: [{ id: shot.id, name: 'A2', version: 999 }],
+        },
+        7,
+      ),
+    ).rejects.toThrow('数据已被其他操作修改')
+    const after: any = await getProject(created.projectId, ['shots'])
+    expect(after.project.title).toBe('回滚校验')
   })
 
   it('列表聚合镜头数与总时长，不再逐个拉详情（B-3）', async () => {

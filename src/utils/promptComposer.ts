@@ -4,6 +4,8 @@ import { ANCIENT_NEGATIVE_EN, ANCIENT_NEGATIVE_ZH, GENERIC_NEGATIVE_EN, GENERIC_
 
 /** 编排器级联选项节点 */
 export interface ComposerCascaderNode {
+  /** 兼容 element-plus 的 CascaderOption（要求索引签名） */
+  [key: string]: unknown
   value: string
   label: string
   children?: ComposerCascaderNode[]

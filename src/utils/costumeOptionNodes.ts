@@ -3,6 +3,8 @@
  * 静态页面（发布提示词 / 提示词管理）仍走 costumeOptions 的同步导出。
  */
 export interface CostumeCascaderNode {
+  /** 兼容 element-plus 的 CascaderOption（要求索引签名） */
+  [key: string]: unknown
   value: string
   label: string
   children?: CostumeCascaderNode[]

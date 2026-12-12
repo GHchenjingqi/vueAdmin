@@ -26,6 +26,10 @@
         </div>
       </div>
     </section>
+    <div v-if="truncated" class="truncate-tip">
+      <span>{{ t('portal.projectTruncated', { n: projects.length, total: totalProjects }) }}</span>
+      <el-button link type="primary" size="small" :loading="loadingMore" @click="loadMore">{{ t('portal.projectLoadMore') }}</el-button>
+    </div>
 
     <section class="proj-toolbar">
       <el-input v-model="keyword" class="search" clearable :placeholder="t('portal.projectSearch')" :prefix-icon="Search" />
@@ -137,13 +141,14 @@ import {
   type ImportedMap,
   type LocalProject,
 } from '@/utils/projectStore'
-import { createProject, deleteProject, detectProjectMode, listProjects, type ProjectMode } from '@/utils/projectRepository'
+import { createProject, deleteProject, detectProjectMode, listProjectsPage, type ProjectMode } from '@/utils/projectRepository'
 
 const { t } = useI18n()
 const router = useRouter()
 const ASPECTS = ['16:9', '9:16', '1:1', '4:3', '21:9']
 
 const projects = ref<LocalProject[]>([])
+const totalProjects = ref(0)
 const keyword = ref('')
 const legacyReady = ref(false)
 const createOpen = ref(false)
@@ -156,9 +161,16 @@ const cloudImportOpen = ref(false)
 const selectedIds = ref<string[]>([])
 const importing = ref(false)
 
+const PAGE_SIZE = 100
+const loadedPage = ref(1)
+const loadingMore = ref(false)
+
 const refresh = async (): Promise<void> => {
   mode.value = await detectProjectMode()
-  projects.value = await listProjects(mode.value)
+  const page = await listProjectsPage(mode.value, 1, PAGE_SIZE)
+  projects.value = page.list
+  totalProjects.value = page.total
+  loadedPage.value = 1
   legacyReady.value = hasLegacyDraft()
   importedMap.value = readImportedMap()
 }
@@ -174,6 +186,25 @@ const statsOf = projectStats
 
 const totalShots = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).shots, 0))
 const totalSeconds = computed(() => projects.value.reduce((sum, item) => sum + statsOf(item).seconds, 0))
+/** 远程列表分页加载，未加载完时给出提示与「加载更多」 */
+const truncated = computed(() => mode.value === 'remote' && totalProjects.value > projects.value.length)
+
+/** 追加下一页并按 id 去重，total 以服务端为准 */
+const loadMore = async (): Promise<void> => {
+  if (loadingMore.value || !truncated.value) return
+  loadingMore.value = true
+  try {
+    const next = await listProjectsPage(mode.value, loadedPage.value + 1, PAGE_SIZE)
+    const seen = new Set(projects.value.map((item) => item.id))
+    projects.value = [...projects.value, ...next.list.filter((item) => !seen.has(item.id))]
+    totalProjects.value = next.total
+    loadedPage.value += 1
+  } catch {
+    ElMessage.error(t('portal.projectLoadMoreFailed'))
+  } finally {
+    loadingMore.value = false
+  }
+}
 
 const cloudReady = computed(() => cloudAvailable.value && mode.value === 'local')
 const isImported = (id: string): boolean => Boolean(importedMap.value[id])
@@ -357,6 +388,13 @@ const remove = async (item: LocalProject): Promise<void> => {
   display: flex;
   gap: 12px;
   flex-shrink: 0;
+}
+
+.truncate-tip {
+  margin: 8px 4px 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: right;
 }
 
 .stat {

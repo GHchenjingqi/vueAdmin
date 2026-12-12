@@ -103,7 +103,7 @@
                 filterable
                 :placeholder="t('portal.costumeLinkPlaceholder')"
                 style="width: 100%"
-                @update:model-value="updateValue as (v: string) => void"
+                @update:model-value="updateValue as any"
               />
               <p class="prompt-parent-tip">{{ t('portal.costumeLinkTip') }}</p>
             </template>

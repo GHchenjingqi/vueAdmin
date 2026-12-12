@@ -139,6 +139,16 @@ describe('编译上下文批量加载（P1-1 / P1-2）', () => {
     expect(result.negativeZh).toContain('换脸')
   })
 
+  it('绑定权重进入参考图，与服务端编译口径一致（P2）', async () => {
+    h.store.projectAssets = [{ projectId: 1, assetId: 1, assetVersion: 1, role: 'character', weight: 1.4, locked: 1, sort: 0 }]
+    h.store.shotAssets = [{ shotId: 1, assetId: 1, assetVersion: 1, role: 'scene', weight: 0.8, refImageId: null }]
+    const batch = await loadCompileBatch(1, [1])
+    const context = contextForShot(batch, h.store.shots[0])
+    const result = compileShot({ ...context, shot: toShotDraft(h.store.shots[0]), compilerVersion: COMPILER_VERSION })
+    expect(result.references.find((ref) => ref.role === 'character')?.weight).toBeCloseTo(1.4)
+    expect(result.references.find((ref) => ref.role === 'scene')?.weight).toBeCloseTo(0.8)
+  })
+
   it('40 镜查询次数不随镜头数增长', async () => {
     await compileProject(1)
     const oneShotQueries = queryTotal()

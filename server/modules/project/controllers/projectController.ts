@@ -32,6 +32,9 @@ export const create = wrap((req) => projectService.createProject(req.body, porta
 
 export const update = wrap((req) => projectService.updateProject(Number(req.params.id), { ...req.body, version: req.body.version }, portalUserId(req)))
 
+/** 整项目保存：项目、绑定、镜头、排序单事务提交 */
+export const saveFull = wrap((req) => projectService.saveProjectFull(Number(req.params.id), req.body, portalUserId(req)))
+
 export const remove = wrap(async (req) => {
   await projectService.deleteProject(Number(req.params.id), portalUserId(req))
   return { message: '删除成功' }
