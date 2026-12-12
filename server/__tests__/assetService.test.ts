@@ -49,7 +49,10 @@ const { store, VisualAsset, AssetVersion, AssetImage, CharacterProfile } = vi.ho
     }),
   }
   const AssetImage = {
-    findAll: vi.fn(async ({ where }: any) => store.images.filter((i) => i.assetId === where.assetId && i.version === where.version)),
+    findAll: vi.fn(async ({ where, order }: any) => {
+      const rows = store.images.filter((i) => i.assetId === where.assetId && i.version === where.version)
+      return order ? [...rows].sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0)) : rows
+    }),
     findOne: vi.fn(async ({ where }: any) => store.images.find((i) => i.id === where.id && i.assetId === where.assetId) ?? null),
     bulkCreate: vi.fn(async (data: any[]) => {
       const rows = data.map((d) => makeRow(d))
@@ -73,7 +76,16 @@ vi.mock('../modules/asset/models/AssetVersion.js', () => ({ default: AssetVersio
 vi.mock('../modules/asset/models/AssetImage.js', () => ({ default: AssetImage }))
 vi.mock('../modules/asset/models/CharacterProfile.js', () => ({ default: CharacterProfile }))
 
-import { nextCode, buildSnapshot, createAsset, addImages, publishAsset, getAssetDetail, listVersions } from '../modules/asset/services/assetService.js'
+import {
+  nextCode,
+  buildSnapshot,
+  createAsset,
+  addImages,
+  publishAsset,
+  getAssetDetail,
+  listVersions,
+  reorderImages,
+} from '../modules/asset/services/assetService.js'
 
 function reset() {
   store.assets = []
@@ -143,17 +155,19 @@ describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', 
     expect(detail.draftVersion).toBe(2)
     expect(detail.images).toHaveLength(1)
 
-    // 二次编辑：新图归属 v2，发布 v2
+    // 二次编辑：发布后的新草稿版本自动继承 v1 图片，本版新增图叠加在后面
+    expect(store.images.filter((i) => i.version === 2).map((i) => i.url)).toEqual(['/uploads/v1.png'])
     await addImages(assetId, [{ url: '/uploads/v2.png', role: 'result' }], 7)
-    expect(store.images[1].version).toBe(2)
+    expect(store.images.filter((i) => i.version === 2).map((i) => i.url)).toEqual(['/uploads/v1.png', '/uploads/v2.png'])
     const v2 = await publishAsset(assetId, 7, '换装')
     expect(v2.version).toBe(2)
     expect(asset.currentVersion).toBe(2)
-    expect((v2.snapshot as any).images.map((i: any) => i.url)).toContain('/uploads/v2.png')
-    expect((v2.snapshot as any).images.map((i: any) => i.url)).not.toContain('/uploads/v1.png')
+    expect((v2.snapshot as any).images.map((i: any) => i.url)).toEqual(['/uploads/v1.png', '/uploads/v2.png'])
 
     const versions = await listVersions(assetId)
     expect(versions.map((v) => v.version)).toEqual([1, 2])
+    // 发布 v2 后为 v3 建立基线，继续编辑不会又变成空图
+    expect(store.images.filter((i) => i.version === 3).map((i) => i.url)).toEqual(['/uploads/v1.png', '/uploads/v2.png'])
   })
 
   it('详情分组返回已发布图与草稿图：未发布时公开图为空，编辑器仍可见草稿', async () => {
@@ -174,7 +188,48 @@ describe('assetService 建资产 → 传图 → 发布 v1 → 二次发布 v2', 
     expect(afterPublish.currentVersion).toBe(1)
     expect(afterPublish.draftVersion).toBe(2)
     expect(afterPublish.images.map((img: any) => img.url)).toEqual(['/uploads/draft-v1.png'])
-    expect(afterPublish.draftImages.map((img: any) => img.url)).toEqual(['/uploads/draft-v2.png'])
+    // 草稿 = 上一版副本 + 本版新增，编辑器不再空图
+    expect(afterPublish.draftImages.map((img: any) => img.url)).toEqual(['/uploads/draft-v1.png', '/uploads/draft-v2.png'])
+  })
+
+  it('迁移资产缺草稿行时详情回退版本快照，发布被拒绝而不是清空封面', async () => {
+    const created = await createAsset({ type: 'character', name: '迁移资产' }, 7)
+    const assetId = created.assetId
+    await addImages(assetId, [{ url: '/uploads/legacy.png', role: 'result', isPrimary: 1 }], 7)
+    await publishAsset(assetId, 7)
+    // 模拟迁移数据：只有 currentVersion 的图片行，没有草稿基线
+    store.images = store.images.filter((i) => i.version === 1)
+
+    const detail = await getAssetDetail(assetId)
+    expect(detail.draftImages).toEqual([])
+    expect(detail.images.map((img: any) => img.url)).toEqual(['/uploads/legacy.png'])
+    await expect(publishAsset(assetId, 7)).rejects.toMatchObject({ statusCode: 400 })
+    expect(store.assets.find((a) => a.id === assetId)!.currentVersion).toBe(1)
+
+    // 连已发布版本的图片行都缺失时，详情回退版本快照，不再返回空图与空封面
+    store.images = []
+    const fallback = await getAssetDetail(assetId)
+    expect(fallback.images.map((img: any) => img.url)).toEqual(['/uploads/legacy.png'])
+  })
+
+  it('排序只更新 sort 与主图标记，图片 id 不变', async () => {
+    const created = await createAsset({ type: 'character', name: '排序测试' }, 7)
+    const assetId = created.assetId
+    const first = await addImages(assetId, [{ url: '/uploads/a.png', isPrimary: 1 }], 7)
+    const second = await addImages(assetId, [{ url: '/uploads/b.png' }], 7)
+
+    const ordered = await reorderImages(
+      assetId,
+      [
+        { id: second[0].id, sort: 0, isPrimary: 1 },
+        { id: first[0].id, sort: 1 },
+      ],
+      7,
+    )
+    expect(ordered.map((img: any) => img.url)).toEqual(['/uploads/b.png', '/uploads/a.png'])
+    expect(ordered.map((img: any) => img.id)).toEqual([second[0].id, first[0].id])
+    expect(ordered.map((img: any) => img.isPrimary)).toEqual([1, 0])
+    await expect(reorderImages(assetId, [{ id: 999, sort: 0 }], 7)).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('编号在同类资产间递增，角色与姿势各自独立计数', async () => {

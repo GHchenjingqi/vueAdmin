@@ -32,6 +32,8 @@ export interface VisualAsset {
   legacyPromptId: number | null
   sourcePromptIds: number[] | null
   isDeleted: number
+  /** 列表接口批量补的封面地址，等价 detail.images 的封面，省掉逐条详情请求 */
+  coverUrl?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -156,6 +158,10 @@ export const assetApi = {
   },
   deleteImage(id: number | string, imageId: number | string) {
     return request.delete<{ message: string }>(`/assets/${id}/images/${imageId}`)
+  },
+  /** 草稿图片排序 / 设主图：一次性提交，只改 sort 与 isPrimary，图片 id 不变 */
+  reorderImages(id: number | string, items: Array<{ id: number; sort: number; isPrimary?: number }>) {
+    return request.put<AssetImage[]>(`/assets/${id}/images/order`, { items })
   },
   publish(id: number | string, changeNote?: string) {
     return request.post<AssetVersion>(`/assets/${id}/publish`, { changeNote })

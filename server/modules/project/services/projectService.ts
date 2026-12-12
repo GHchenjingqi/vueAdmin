@@ -1,3 +1,4 @@
+import { Op, fn, col } from 'sequelize'
 import VideoProject, { type ProjectStatus } from '../models/VideoProject.js'
 import ProjectAsset, { type ProjectAssetRole } from '../models/ProjectAsset.js'
 import VideoShot, { type ShotStatus } from '../models/VideoShot.js'
@@ -72,12 +73,45 @@ async function bumpProjectVersion(project: any): Promise<number> {
   return next
 }
 
+/** 列表：聚合镜头数、总时长与绑定资产数，避免前端逐个项目调详情（复审 B-3） */
 export async function listProjects(params: { page?: number; pageSize?: number; status?: ProjectStatus } = {}) {
   const { page, pageSize, offset } = normalizePage(params)
   const where: any = { isDeleted: 0 }
   if (params.status) where.status = params.status
   const { rows, count } = await VideoProject.findAndCountAll({ where, order: [['id', 'DESC']], offset, limit: pageSize })
-  return { list: rows.map((row) => row.toJSON()), total: count, page, pageSize }
+  const ids = rows.map((row) => Number(row.id)).filter(Boolean)
+  if (!ids.length) return { list: [], total: count, page, pageSize }
+
+  const [shotStats, assetStats] = (await Promise.all([
+    VideoShot.findAll({
+      attributes: ['projectId', [fn('COUNT', col('id')), 'shotCount'], [fn('COALESCE', fn('SUM', col('durationSec')), 0), 'totalSeconds']],
+      where: { projectId: { [Op.in]: ids } },
+      group: ['projectId'],
+      raw: true,
+    }),
+    ProjectAsset.findAll({
+      attributes: ['projectId', [fn('COUNT', col('id')), 'assetCount']],
+      where: { projectId: { [Op.in]: ids } },
+      group: ['projectId'],
+      raw: true,
+    }),
+  ])) as any
+
+  const shotMap = new Map<number, { shotCount: number; totalSeconds: number }>(
+    (shotStats as any[]).map((row) => [Number(row.projectId), { shotCount: Number(row.shotCount) || 0, totalSeconds: Number(row.totalSeconds) || 0 }]),
+  )
+  const assetMap = new Map<number, number>((assetStats as any[]).map((row) => [Number(row.projectId), Number(row.assetCount) || 0]))
+  const list = rows.map((row) => {
+    const id = Number(row.id)
+    const stats = shotMap.get(id)
+    return {
+      ...row.toJSON(),
+      shotCount: stats?.shotCount ?? 0,
+      totalSeconds: stats?.totalSeconds ?? 0,
+      assetCount: assetMap.get(id) ?? 0,
+    }
+  })
+  return { list, total: count, page, pageSize }
 }
 
 export async function getProject(id: number, withRelated: string[] = []) {
@@ -210,6 +244,21 @@ export async function unbindAsset(projectId: number, assetId: number, ownerId: n
   await bumpProjectVersion(project)
 }
 
+/** 内容字段：任一变化都意味着旧编译结果作废（sort 只影响顺序，不算内容） */
+const CONTENT_FIELDS = [
+  'name',
+  'actionPrompt',
+  'cameraMove',
+  'shotSize',
+  'cameraAngle',
+  'transition',
+  'dialogue',
+  'sfx',
+  'negativePrompt',
+  'continuityMode',
+  'durationSec',
+]
+
 function shotPatch(input: ShotInput, shotNo: number, sort: number): any {
   const seconds = normalizeSeconds(input.seconds ?? input.durationSec ?? 4)
   return {
@@ -259,8 +308,18 @@ export async function updateShot(shotId: number, input: Partial<ShotInput> & { v
   if (input.seconds !== undefined || input.durationSec !== undefined) {
     patch.durationSec = normalizeSeconds(input.seconds ?? input.durationSec)
   }
+  // 内容变更后旧编译结果失效：回到草稿态并清空 promptZh/promptEn，避免继续显示过期提示词（复审 B-2）
+  const contentChanged = CONTENT_FIELDS.some((key) => key in patch && String(patch[key] ?? '') !== String((shot as any)[key] ?? ''))
+  if (contentChanged) {
+    patch.status = 'draft' as ShotStatus
+    patch.promptZh = null
+    patch.promptEn = null
+    patch.compilerVersion = null
+    patch.compiledAt = null
+  }
   patch.version = Number((shot as any).version) + 1
   await shot.update(patch)
+  if (contentChanged) await bumpProjectVersion(project)
   return (await VideoShot.findOne({ where: { id: shotId } }))!.toJSON()
 }
 
@@ -314,10 +373,15 @@ export function normalizeLockImport(raw: unknown): { lock: Record<string, unknow
     const text = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))
     return {
       name: text(row.name),
-      seconds: normalizeSeconds(row.seconds ?? 4),
+      seconds: normalizeSeconds(row.seconds ?? row.durationSec ?? 4),
       actionPrompt: text(row.actionPrompt),
-      camera: text(row.camera),
+      camera: text(row.camera ?? row.cameraMove),
+      shotSize: text(row.shotSize),
+      cameraAngle: text(row.cameraAngle),
       transition: text(row.transition),
+      dialogue: text(row.dialogue),
+      sfx: text(row.sfx),
+      negativePrompt: text(row.negativePrompt),
     }
   })
   return { lock, shots }

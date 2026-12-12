@@ -56,6 +56,9 @@ export const deleteImage = wrap(async (req) => {
   return { message: '删除成功' }
 })
 
+/** 草稿图片排序 / 设主图：一次性提交 { items: [{ id, sort, isPrimary }] }，图片 id 不变 */
+export const reorderImages = wrap((req) => assetService.reorderImages(Number(req.params.id), req.body?.items ?? [], portalUserId(req)))
+
 export const publish = wrap((req) => assetService.publishAsset(Number(req.params.id), portalUserId(req), req.body?.changeNote))
 
 export const versions = wrap((req) => assetService.listVersions(Number(req.params.id)))

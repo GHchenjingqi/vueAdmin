@@ -37,10 +37,26 @@ const { store, VideoProject, ProjectAsset, VideoShot, ShotTake, AssetVersion, As
       if (!where) return true
       return Object.entries(where).every(([k, v]) => {
         if (v && typeof v === 'object' && 'like' in (v as any)) return String(row[k]).includes(String((v as any).like).replace(/%/g, ''))
+        const symbols = v && typeof v === 'object' ? Object.getOwnPropertySymbols(v) : []
+        if (symbols.length) {
+          const expected = (v as any)[symbols[0]]
+          return Array.isArray(expected) ? expected.includes(row[k]) : true
+        }
         return row[k] === v
       })
     })
   const findOne = (arr: any[], where: any) => list(arr, where)[0] ?? null
+  /** 模拟 SQL 聚合：group 存在时按 projectId 汇总，供列表接口 B-3 断言 */
+  const aggregate = (rows: any[], groupBy: string, seed: () => Record<string, number>, summarize: (acc: any, row: any) => void) => {
+    const grouped = new Map<unknown, any>()
+    for (const row of rows) {
+      const key = row[groupBy]
+      const acc = grouped.get(key) ?? { [groupBy]: key, ...seed() }
+      summarize(acc, row)
+      grouped.set(key, acc)
+    }
+    return [...grouped.values()]
+  }
 
   const VideoProject = {
     findAll: vi.fn(async ({ where }: any = {}) => list(store.projects, { ...where, isDeleted: 0 })),
@@ -56,7 +72,18 @@ const { store, VideoProject, ProjectAsset, VideoShot, ShotTake, AssetVersion, As
     }),
   }
   const ProjectAsset = {
-    findAll: vi.fn(async ({ where }: any) => list(store.assets, where)),
+    findAll: vi.fn(async ({ where, group }: any) => {
+      const rows = list(store.assets, where)
+      if (!group) return rows
+      return aggregate(
+        rows,
+        'projectId',
+        () => ({ assetCount: 0, totalSeconds: 0 }),
+        (acc, row) => {
+          acc.assetCount += 1
+        },
+      )
+    }),
     findOne: vi.fn(async ({ where }: any) => findOne(store.assets, where)),
     create: vi.fn(async (data: any) => {
       const row = makeRow(data)
@@ -65,8 +92,19 @@ const { store, VideoProject, ProjectAsset, VideoShot, ShotTake, AssetVersion, As
     }),
   }
   const VideoShot = {
-    findAll: vi.fn(async ({ where, order }: any = {}) => {
+    findAll: vi.fn(async ({ where, order, group }: any = {}) => {
       const rows = list(store.shots, where)
+      if (group) {
+        return aggregate(
+          rows,
+          'projectId',
+          () => ({ shotCount: 0, totalSeconds: 0 }),
+          (acc, row) => {
+            acc.shotCount += 1
+            acc.totalSeconds += Number(row.durationSec) || 0
+          },
+        )
+      }
       if (Array.isArray(order) && order.length) {
         const [field, dir] = order[0] as [string, string]
         rows.sort((a, b) => (dir === 'DESC' ? b[field] - a[field] : a[field] - b[field]))
@@ -130,6 +168,8 @@ import {
   bindAsset,
   unbindAsset,
   addShot,
+  updateShot,
+  listProjects,
   reorderShots,
   normalizeLockImport,
   importLock,
@@ -265,6 +305,65 @@ describe('projectService 项目与镜头链路', () => {
     const created = await createProject({ title: '测试' }, 7)
     await expect(updateProject(created.projectId, { title: '改' }, 8)).rejects.toMatchObject({ statusCode: 403 })
   })
+
+  it('导入保留台词、负向词、景别、机位与音效（B-1）', () => {
+    const parsed = normalizeLockImport({
+      lock: {},
+      shots: [
+        {
+          name: '一',
+          actionPrompt: '推门',
+          camera: '推镜',
+          shotSize: '中景',
+          cameraAngle: '平视',
+          dialogue: '有人吗',
+          sfx: '木门吱呀',
+          negativePrompt: '现代服装，字幕',
+        },
+      ],
+    })
+    expect(parsed?.shots[0]).toMatchObject({
+      shotSize: '中景',
+      cameraAngle: '平视',
+      dialogue: '有人吗',
+      sfx: '木门吱呀',
+      negativePrompt: '现代服装，字幕',
+    })
+  })
+
+  it('改镜头内容后回到草稿态并清空旧编译结果（B-2）', async () => {
+    const created = await createProject({ title: '状态重置' }, 7)
+    const shot = await addShot(created.projectId, { name: 'A', actionPrompt: '推门' }, 7)
+    await VideoShot.findOne({ where: { id: shot.id } }).then((row: any) =>
+      row.update({ status: 'ready', promptZh: '旧提示词', promptEn: 'old', compilerVersion: 'v2', compiledAt: new Date() }),
+    )
+    const before = Number((await VideoProject.findOne({ where: { id: created.projectId } }))!.version)
+
+    const next = await updateShot(shot.id, { actionPrompt: '推门后转身' }, 7)
+    expect(next.status).toBe('draft')
+    expect(next.promptZh).toBe(null)
+    expect(next.compilerVersion).toBe(null)
+    expect(Number((await VideoProject.findOne({ where: { id: created.projectId } }))!.version)).toBe(before + 1)
+
+    // 仅排序不算内容变化，不清空编译结果
+    await VideoShot.findOne({ where: { id: shot.id } }).then((row: any) => row.update({ status: 'ready', promptZh: '新提示词' }))
+    const sorted = await updateShot(shot.id, { sort: 3 }, 7)
+    expect(sorted.status).toBe('ready')
+    expect(sorted.promptZh).toBe('新提示词')
+  })
+
+  it('列表聚合镜头数与总时长，不再逐个拉详情（B-3）', async () => {
+    const created = await createProject({ title: '列表聚合' }, 7)
+    await addShot(created.projectId, { name: 'A', seconds: 3 }, 7)
+    await addShot(created.projectId, { name: 'B', seconds: 5 }, 7)
+    await bindAsset(created.projectId, { assetId: 12, role: 'character' }, 7)
+
+    const listed = await listProjects({ page: 1, pageSize: 10 })
+    const row = listed.list.find((item) => item.id === created.projectId) as any
+    expect(row.shotCount).toBe(2)
+    expect(row.totalSeconds).toBe(8)
+    expect(row.assetCount).toBe(1)
+  })
 })
 
 describe('takeService 状态流转骨架', () => {
@@ -290,5 +389,15 @@ describe('takeService 状态流转骨架', () => {
     expect(refreshedShot.selectedTakeId).toBe(t2.id)
     expect((await ShotTake.findOne({ where: { id: t1.id } }))!.status).toBe('skipped')
     expect((await ShotTake.findOne({ where: { id: t2.id } }))!.status).toBe('succeeded')
+  })
+
+  it('非项目所有者不能创建、列出或流转 Take（B-5）', async () => {
+    const created = await createProject({ title: '归属校验' }, 7)
+    const shot = await addShot(created.projectId, { actionPrompt: 'x' }, 7)
+    await expect(createTake(shot.id, {}, 8)).rejects.toMatchObject({ statusCode: 403 })
+    const mine = await createTake(shot.id, {}, 7)
+    await expect(transition(mine.id, 'cancel', 8)).rejects.toMatchObject({ statusCode: 403 })
+    const canceled = await transition(mine.id, 'cancel', 7)
+    expect(canceled.status).toBe('canceled')
   })
 })

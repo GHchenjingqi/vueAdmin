@@ -140,6 +140,50 @@ describe('项目仓储模式切换与远程映射', () => {
     ])
   })
 
+  it('远程保存携带项目与镜头版本，供服务端乐观锁校验（A-5）', async () => {
+    mocks.update.mockResolvedValue({ data: remoteProject })
+    mocks.updateShot.mockResolvedValue({ data: { ...remoteShot, version: 3 } })
+    mocks.detail.mockResolvedValue({ data: { project: remoteProject, shots: [{ ...remoteShot, version: 3 }] } })
+    const repo = await loadRepo()
+
+    const saved = await repo.saveProject('remote', {
+      id: '12',
+      code: 'PJ-20261211-001',
+      title: '远程项目',
+      synopsis: '',
+      aspectRatio: '16:9',
+      fps: 24,
+      targetDuration: null,
+      status: 'storyboard',
+      coverUrl: '',
+      lock: { characterAnchor: '同一只猫' } as never,
+      assetBindings: [],
+      shots: [{ id: 'S01', name: '镜头一', seconds: 5, actionPrompt: '奔跑', camera: '推镜', transition: '切' }],
+      createdAt: remoteProject.createdAt,
+      updatedAt: remoteProject.updatedAt,
+      remoteVersion: 3,
+      remoteShotIds: [7],
+      remoteShotVersions: [2],
+    })
+
+    expect(mocks.update).toHaveBeenCalledWith(12, expect.objectContaining({ version: 3 }))
+    expect(mocks.updateShot).toHaveBeenCalledWith(7, expect.objectContaining({ version: 2 }))
+    // 保存后刷新镜头版本，下一次保存仍能对上服务端
+    expect(saved.remoteShotVersions).toEqual([3])
+  })
+
+  it('远程列表只请求一次，镜头数取服务端聚合值（B-3）', async () => {
+    mocks.list.mockResolvedValue({
+      data: { list: [{ ...remoteProject, shotCount: 4, totalSeconds: 18, assetCount: 2 }], total: 1, page: 1, pageSize: 100 },
+    })
+    const repo = await loadRepo()
+
+    const projects = await repo.listProjects('remote')
+    expect(mocks.list).toHaveBeenCalledTimes(1)
+    expect(mocks.detail).not.toHaveBeenCalled()
+    expect(projects[0]).toMatchObject({ id: '12', shotCount: 4, totalSeconds: 18, assetCount: 2 })
+  })
+
   it('远程保存按 assetId 差集补绑与解绑资产，保持幂等', async () => {
     mocks.available.mockResolvedValue(true)
     // 首次 detail(['assets']) 返回已有绑定 [101, 102]；最终 detail 返回空绑定即可

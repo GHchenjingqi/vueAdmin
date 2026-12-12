@@ -111,20 +111,8 @@ const hasMore = computed(() => rows.value.length < total.value)
 
 const typeLabel = (type: AssetType): string => typeOptions.find((o) => o.value === type)?.label ?? type
 
-/** 封面取图片组的首图：列表接口不含图片，逐个补封面（仅当前页，量小） */
-const withCovers = async (list: VisualAsset[]): Promise<AssetRow[]> =>
-  Promise.all(
-    list.map(async (item) => {
-      if (!item.coverImageId) return { ...item }
-      try {
-        const res = await assetApi.detail(item.id)
-        const cover = res.data.images.find((img) => img.id === item.coverImageId) ?? res.data.images[0]
-        return { ...item, coverImage: cover?.url }
-      } catch {
-        return { ...item }
-      }
-    }),
-  )
+/** 封面由列表接口批量返回，不再逐条请求详情（复审 5.3） */
+const withCovers = (list: VisualAsset[]): AssetRow[] => list.map((item) => ({ ...item, coverImage: item.coverUrl ?? undefined }))
 
 const load = async (reset = false): Promise<void> => {
   if (!apiReady.value) return
@@ -138,7 +126,7 @@ const load = async (reset = false): Promise<void> => {
       status: filterStatus.value || undefined,
     })
     total.value = res.data.total
-    const enriched = await withCovers(res.data.list)
+    const enriched = withCovers(res.data.list)
     rows.value = reset || page.value === 1 ? enriched : [...rows.value, ...enriched]
   } catch (err: unknown) {
     ElMessage.error(getErrorMessage(err))

@@ -118,13 +118,85 @@ export async function listAssets(params: AssetQuery) {
     offset,
     limit: pageSize,
   })
-  return { list: rows.map((row) => row.toJSON()), total: count, page, pageSize }
+  // 列表直接带封面：一次查出本页资产的已发布图片，避免前端逐条调详情（5.3）
+  const list = rows.map((row) => row.toJSON())
+  const withCover = await attachCovers(list)
+  return { list: withCover, total: count, page, pageSize }
+}
+
+/** 批量补封面：优先 coverImageId 指向的图，否则取当前已发布版本首图 */
+async function attachCovers(assets: any[]): Promise<any[]> {
+  if (!assets.length) return assets
+  const ids = assets.map((row) => Number(row.id)).filter(Boolean)
+  const images = ids.length ? await AssetImage.findAll({ where: { assetId: { [Op.in]: ids } }, order: [['sort', 'ASC']] }) : []
+  const byAsset = new Map<number, any[]>()
+  for (const image of images) {
+    const row = image.toJSON() as any
+    const list = byAsset.get(Number(row.assetId)) ?? []
+    list.push(row)
+    byAsset.set(Number(row.assetId), list)
+  }
+  return assets.map((asset) => {
+    const version = Number(asset.currentVersion) || 0
+    const own = (byAsset.get(Number(asset.id)) ?? []).filter((img) => Number(img.version) === version)
+    const cover = own.find((img) => Number(img.id) === Number(asset.coverImageId)) ?? own[0]
+    return { ...asset, coverUrl: cover?.url ?? null }
+  })
 }
 
 export async function getAsset(id: number) {
   const asset = await VisualAsset.findOne({ where: { id, isDeleted: 0 } })
   if (!asset) throw new AppError(404, '资产不存在')
   return asset.toJSON()
+}
+
+/**
+ * 把某一版本的图片整体复制到另一版本，返回新行。
+ * 用于发布后为下一版建立草稿基线，保证编辑器继续可回看与排序。
+ */
+export async function copyVersionImages(assetId: number, fromVersion: number, toVersion: number) {
+  const rows = await AssetImage.findAll({ where: { assetId, version: fromVersion }, order: [['sort', 'ASC']] })
+  if (!rows.length) return []
+  const created = await AssetImage.bulkCreate(
+    rows.map((row) => {
+      const img = row.toJSON() as any
+      return {
+        assetId,
+        version: toVersion,
+        role: img.role,
+        url: img.url,
+        filePath: img.filePath ?? null,
+        width: img.width ?? null,
+        height: img.height ?? null,
+        sort: img.sort,
+        isPrimary: img.isPrimary,
+        source: img.source,
+        meta: img.meta ?? null,
+      }
+    }) as any[],
+  )
+  return created.map((row) => row.toJSON())
+}
+
+/** 版本快照里的图片（历史资产缺行时的只读兜底，无 id 时补 -1 便于前端区分） */
+function snapshotImages(versionRow: any): any[] {
+  const snapshot = versionRow?.snapshot
+  if (!snapshot || !Array.isArray(snapshot.images)) return []
+  return snapshot.images.map((img: any, index: number) => ({
+    id: Number(img?.id) || -1,
+    assetId: Number(versionRow.assetId) || 0,
+    version: Number(versionRow.version) || 0,
+    role: img?.role ?? 'other',
+    url: img?.url ?? '',
+    filePath: img?.filePath ?? null,
+    width: null,
+    height: null,
+    sort: Number(img?.sort) || index,
+    isPrimary: Number(img?.isPrimary) || 0,
+    source: img?.source ?? 'imported',
+    meta: null,
+    fromSnapshot: true,
+  }))
 }
 
 /** 详情：基础信息 + 已发布/草稿两组图片 + 角色档案；公开视图只读 images */
@@ -141,13 +213,15 @@ export async function getAssetDetail(id: number) {
   ])
   const publishedImages = publishedRows.map((img) => img.toJSON())
   const draftImages = draftRows.map((img) => img.toJSON())
+  // 已发布版本没有图片行时回退版本快照，避免迁移资产的详情与封面变成空图
+  const images = publishedImages.length ? publishedImages : snapshotImages(activeVersion ? activeVersion.toJSON() : null)
   return {
     asset: asset.toJSON(),
     currentVersion,
     draftVersion,
     activeVersion: activeVersion ? activeVersion.toJSON() : null,
-    images: publishedImages,
-    publishedImages,
+    images,
+    publishedImages: images,
     draftImages,
     profile: profile ? profile.toJSON() : null,
   }
@@ -273,14 +347,15 @@ export async function publishAsset(assetId: number, ownerId: number, changeNote?
   if (!asset) throw new AppError(404, '资产不存在')
   if (asset.ownerId !== ownerId) throw new AppError(403, '只有所有者可以发布资产')
 
-  const publishedVersion = asset.currentVersion + 1
+  const currentVersion = Number((asset as any).currentVersion) || 0
+  const publishedVersion = currentVersion + 1
   const profile = asset.type === 'character' ? await CharacterProfile.findOne({ where: { assetId } }) : null
-  // 发布读取待发布版本的图片。
-  // 兼容：若历史/迁移数据把图片直接放在 currentVersion（未 +1）下则回退读取，
-  // 保证「空图片草稿发布」与「已有图片发布」都能产出正确快照。
-  let images = await AssetImage.findAll({ where: { assetId, version: publishedVersion }, order: [['sort', 'ASC']] })
-  if (!images.length && publishedVersion > 1) {
-    images = await AssetImage.findAll({ where: { assetId, version: asset.currentVersion }, order: [['sort', 'ASC']] })
+  // 发布只认待发布版本的图片行（草稿）。已发布资产若把图全删了就拒绝发布，
+  // 否则新版本快照为空、详情与封面会被一起清空（P0 复审 A-2）。
+  const images = await AssetImage.findAll({ where: { assetId, version: publishedVersion }, order: [['sort', 'ASC']] })
+  if (!images.length && currentVersion > 0) {
+    const previous = await AssetImage.findAll({ where: { assetId, version: currentVersion }, attributes: ['id'] })
+    if (previous.length) throw new AppError(400, '新版本至少保留一张图片后再发布，避免清空已有封面')
   }
 
   const snapSource = { ...asset.toJSON(), currentVersion: publishedVersion }
@@ -302,10 +377,40 @@ export async function publishAsset(assetId: number, ownerId: number, changeNote?
   await asset.update({
     currentVersion: publishedVersion,
     status: 'active',
-    coverImageId: primary?.id ?? asset.coverImageId ?? null,
+    coverImageId: primary?.id ?? (asset as any).coverImageId ?? null,
   } as any)
 
+  // 发布后为下一版建立草稿基线：继续编辑时仍能看到并排序本版图片（P0 复审 A-1）
+  if (images.length) await copyVersionImages(assetId, publishedVersion, publishedVersion + 1)
+
   return version.toJSON()
+}
+
+/** 草稿图片排序：只更新 sort 与主图标记，图片行 id 不变 */
+export async function reorderImages(assetId: number, items: Array<{ id: number; sort: number; isPrimary?: number }>, ownerId: number) {
+  const asset = await VisualAsset.findOne({ where: { id: assetId, isDeleted: 0 } })
+  if (!asset) throw new AppError(404, '资产不存在')
+  if (asset.ownerId !== ownerId) throw new AppError(403, '只有所有者可以排序图片')
+  if (!Array.isArray(items) || !items.length) throw new AppError(400, '排序列表不能为空')
+
+  const draftVersion = Number((asset as any).currentVersion) + 1
+  const rows = await AssetImage.findAll({ where: { assetId, version: draftVersion } })
+  if (!rows.length) throw new AppError(400, '待发布版本没有可排序的图片')
+  const byId = new Map(rows.map((row) => [Number((row as any).id), row]))
+  for (const item of items) {
+    if (!byId.has(Number(item.id))) throw new AppError(400, `图片 ${item.id} 不属于待发布版本`)
+  }
+  // 主图唯一：只认列表里第一个标记为主图的项
+  const primary = items.find((item) => Number(item.isPrimary) === 1)
+  for (const item of items) {
+    const row = byId.get(Number(item.id))!
+    const patch: any = { sort: Number(item.sort) || 0 }
+    if (primary) patch.isPrimary = Number(item.id) === Number(primary.id) ? 1 : 0
+    else if (item.isPrimary !== undefined) patch.isPrimary = Number(item.isPrimary) ? 1 : 0
+    await row.update(patch)
+  }
+  const result = await AssetImage.findAll({ where: { assetId, version: draftVersion }, order: [['sort', 'ASC']] })
+  return result.map((row) => row.toJSON())
 }
 
 export async function listVersions(assetId: number) {

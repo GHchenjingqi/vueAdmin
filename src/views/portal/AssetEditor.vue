@@ -80,6 +80,7 @@
           <el-button type="primary" :icon="Plus" style="margin-left: 8px" @click="triggerUpload">{{ t('portal.assetImageUpload') }}</el-button>
           <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onFiles" />
         </h2>
+        <p v-if="detail && detail.currentVersion > 0" class="images-hint">{{ t('portal.assetDraftHint') }}</p>
         <AssetImageGroups :images="draftImages" @sort="sortImage" @remove="removeImage" @primary="setPrimary" />
       </section>
 
@@ -225,6 +226,11 @@ const save = async (): Promise<void> => {
 
 const publish = async (): Promise<void> => {
   if (!detail.value) return
+  // 与后端一致：已发布资产的新版本必须有图，否则详情与封面会被清空
+  if (!draftImages.value.length) {
+    ElMessage.warning(t('portal.assetNeedImage'))
+    return
+  }
   publishing.value = true
   try {
     await assetApi.publish(rawId.value)
@@ -270,7 +276,7 @@ const onFiles = async (event: Event): Promise<void> => {
   }
 }
 
-/** 排序：删除草稿图后按新顺序重建，使 sort 持久化到待发布版本 */
+/** 排序：单次提交 sort，图片行 id 不变，镜头按 refImageId 的引用不会断链 */
 const sortImage = async (img: AssetImage, direction: -1 | 1): Promise<void> => {
   const list = [...draftImages.value].sort((a, b) => a.sort - b.sort)
   const index = list.findIndex((i) => i.id === img.id)
@@ -280,23 +286,11 @@ const sortImage = async (img: AssetImage, direction: -1 | 1): Promise<void> => {
   const previous = draftImages.value
   draftImages.value = list.map((item, idx) => ({ ...item, sort: idx }))
   try {
-    for (const old of previous) await assetApi.deleteImage(rawId.value, old.id)
-    const rebuilt: AssetImage[] = []
-    for (let i = 0; i < list.length; i++) {
-      const created = await assetApi.addImages(rawId.value, [
-        {
-          url: list[i].url,
-          filePath: list[i].filePath,
-          role: list[i].role,
-          sort: i,
-          isPrimary: list[i].isPrimary,
-          source: list[i].source,
-          meta: list[i].meta,
-        },
-      ])
-      rebuilt.push(...created.data)
-    }
-    draftImages.value = rebuilt
+    const res = await assetApi.reorderImages(
+      rawId.value,
+      list.map((item, idx) => ({ id: item.id, sort: idx })),
+    )
+    draftImages.value = res.data
   } catch (err: unknown) {
     draftImages.value = previous
     ElMessage.error(getErrorMessage(err))
@@ -312,8 +306,20 @@ const removeImage = async (img: AssetImage): Promise<void> => {
   }
 }
 
-const setPrimary = (img: AssetImage): void => {
-  draftImages.value = draftImages.value.map((i) => ({ ...i, isPrimary: i.id === img.id ? 1 : 0 }))
+const setPrimary = async (img: AssetImage): Promise<void> => {
+  const previous = draftImages.value
+  const ordered = [...draftImages.value].sort((a, b) => a.sort - b.sort).map((item) => ({ ...item, isPrimary: item.id === img.id ? 1 : 0 }))
+  draftImages.value = ordered
+  try {
+    const res = await assetApi.reorderImages(
+      rawId.value,
+      ordered.map((item, idx) => ({ id: item.id, sort: idx, isPrimary: item.isPrimary })),
+    )
+    draftImages.value = res.data
+  } catch (err: unknown) {
+    draftImages.value = previous
+    ElMessage.error(getErrorMessage(err))
+  }
 }
 
 const backToList = (): void => {
@@ -390,5 +396,11 @@ onMounted(async () => {
   display: flex;
   gap: 10px;
   margin-top: 10px;
+}
+.images-hint {
+  margin: -8px 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
 }
 </style>

@@ -115,14 +115,15 @@ const toPickItem = async (asset: VisualAsset): Promise<AssetPickItem> => {
     version: asset.currentVersion,
     name: asset.name,
     type: asset.type,
+    coverImage: asset.coverUrl ?? undefined,
   }
-  if (asset.coverImageId) {
+  if (!item.coverImage && asset.coverImageId) {
     try {
       const res = await assetApi.detail(asset.id)
       const cover = res.data.images.find((img) => img.id === asset.coverImageId) ?? res.data.images[0]
       item.coverImage = cover?.url
     } catch {
-      // 封面加载失败不影响选择
+      // 封面加载失败不影响选择（老数据源没有 coverUrl 时的兜底）
     }
   }
   return item

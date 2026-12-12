@@ -97,10 +97,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { MagicStick } from '@element-plus/icons-vue'
 import { useI18n } from '@/i18n'
+import { AppError } from '@/utils/errors'
 import { shotPresets, recommendPreset } from '@/data/shotPresets'
 import { generateShotTable } from '@/utils/shotGenerator'
 import { downloadBlob } from '@/utils/download'
 import { buildBase, buildExport, compileShots, emptyShot, lockSummary, shotId, shotsToCsv } from '@/utils/shotTable'
+import { resolveBindings, type ResolvedAsset } from '@/utils/assetCompile'
 import { type LocalProject, type ProjectAssetBinding } from '@/utils/projectStore'
 import { detectProjectMode, getProject, saveProject, type ProjectMode } from '@/utils/projectRepository'
 import ProjectHeader from './components/project/ProjectHeader.vue'
@@ -116,6 +118,8 @@ const project = ref<LocalProject | null>(null)
 const mode = ref<ProjectMode>('local')
 const selectedId = ref('')
 const saving = ref(false)
+/** 版本冲突后暂停自动保存，等用户刷新，避免继续覆盖别人的修改 */
+const savingBlocked = ref(false)
 
 const genStory = ref('')
 const genPresetId = ref('')
@@ -148,8 +152,24 @@ const stats = computed(() => ({
 }))
 
 const base = computed(() => buildBase(project.value?.lock ?? { ...emptyShotLock() }))
-const compiled = computed(() => (project.value ? compileShots(project.value.lock, project.value.shots) : []))
-const lockedSummary = computed(() => (project.value ? lockSummary(project.value.lock) : []))
+/** 绑定资产解析结果：锚定词、负向词与参考图参与编译，绑定后提示词立刻变化 */
+const assetRefs = ref<ResolvedAsset[]>([])
+const compiled = computed(() => (project.value ? compileShots(project.value.lock, project.value.shots, assetRefs.value) : []))
+const lockedSummary = computed(() => (project.value ? lockSummary(project.value.lock, assetRefs.value) : []))
+
+const syncAssetRefs = async (): Promise<void> => {
+  const bindings = project.value?.assetBindings ?? []
+  if (!bindings.length) {
+    assetRefs.value = []
+    return
+  }
+  assetRefs.value = await resolveBindings(bindings)
+}
+watch(
+  () => project.value?.assetBindings,
+  () => void syncAssetRefs(),
+  { deep: true, immediate: true },
+)
 
 /** 锁定区资产绑定变更：本地模式直接暂存，远程模式随自动保存同步到 /projects/:id/assets */
 const onBindingsChange = (bindings: ProjectAssetBinding[]): void => {
@@ -258,7 +278,7 @@ const filename = (): string => (project.value?.title || 'project').replace(/[\\/
 
 const exportAs = (kind: 'json' | 'csv'): void => {
   if (!project.value) return
-  const data = buildExport(project.value.lock, project.value.shots)
+  const data = buildExport(project.value.lock, project.value.shots, assetRefs.value)
   if (kind === 'json') {
     downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }), `${filename()}-shots.json`)
   } else {
@@ -272,10 +292,22 @@ const applySaved = (next: LocalProject): void => {
   persisting = true
   project.value.remoteVersion = next.remoteVersion
   project.value.remoteShotIds = next.remoteShotIds
+  project.value.remoteShotVersions = next.remoteShotVersions
   project.value.updatedAt = next.updatedAt
   nextTick(() => {
     persisting = false
   })
+}
+
+/** 409 表示别处已改过该项目：提示刷新并停止自动保存，避免后写覆盖（A-5） */
+const isConflict = (err: unknown): boolean => err instanceof AppError && err.status === 409
+const reportSaveError = (err: unknown): void => {
+  if (isConflict(err)) {
+    savingBlocked.value = true
+    ElMessage.warning(t('portal.projectVersionConflict'))
+    return
+  }
+  ElMessage.error(t('portal.projectRemoteFailed'))
 }
 
 const saveNow = async (): Promise<void> => {
@@ -284,9 +316,10 @@ const saveNow = async (): Promise<void> => {
   try {
     const next = await saveProject(mode.value, JSON.parse(JSON.stringify(project.value)) as LocalProject)
     applySaved(next)
+    savingBlocked.value = false
     ElMessage.success(t('portal.shotSaved'))
-  } catch {
-    ElMessage.error(t('portal.projectRemoteFailed'))
+  } catch (err: unknown) {
+    reportSaveError(err)
   } finally {
     saving.value = false
   }
@@ -297,17 +330,18 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let persisting = false
 let savingQueue: Promise<void> = Promise.resolve()
 const persist = (): void => {
-  if (!project.value) return
+  if (!project.value || savingBlocked.value) return
   const snapshot = JSON.parse(JSON.stringify(project.value)) as LocalProject
   savingQueue = savingQueue
     .catch(() => undefined)
     .then(async () => {
+      if (savingBlocked.value) return
       saving.value = true
       try {
         const next = await saveProject(mode.value, snapshot)
         applySaved(next)
-      } catch {
-        ElMessage.error(t('portal.projectRemoteFailed'))
+      } catch (err: unknown) {
+        reportSaveError(err)
       } finally {
         saving.value = false
       }
@@ -317,7 +351,7 @@ const persist = (): void => {
 watch(
   () => project.value,
   () => {
-    if (persisting || !project.value) return
+    if (persisting || !project.value || savingBlocked.value) return
     if (timer) clearTimeout(timer)
     timer = setTimeout(persist, 500)
   },

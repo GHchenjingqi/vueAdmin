@@ -81,7 +81,7 @@ const fromPrompt = (item: PortalPrompt): CharacterRow => ({
   link: `/portal/prompts/${item.id}`,
 })
 
-/** 资产模式：详情读资产版本与图片组，封面取主图或首图 */
+/** 资产模式：封面由列表接口批量返回，缺少封面的老数据才回退详情 */
 const fromAsset = async (asset: {
   id: number
   name: string
@@ -89,19 +89,23 @@ const fromAsset = async (asset: {
   anchorText: string | null
   usageCount: number
   coverImageId: number | null
+  coverUrl?: string | null
 }): Promise<CharacterRow> => {
-  let coverImage = ''
+  let coverImage = asset.coverUrl ?? ''
   let content = asset.summary ?? ''
-  try {
-    const detail = await assetApi.detail(asset.id)
-    const images = detail.data.images
-    const cover = images.find((img) => img.id === asset.coverImageId) ?? images.find((img) => img.isPrimary === 1) ?? images[0]
-    coverImage = cover?.url ?? ''
-    if (!content && detail.data.profile?.consistencyPrompt) content = detail.data.profile.consistencyPrompt
-    if (!content && detail.data.asset.anchorText) content = detail.data.asset.anchorText
-  } catch {
-    // 详情加载失败时保留列表字段，不阻断整页
+  if (!coverImage || !content) {
+    try {
+      const detail = await assetApi.detail(asset.id)
+      const images = detail.data.images
+      const cover = images.find((img) => img.id === asset.coverImageId) ?? images.find((img) => img.isPrimary === 1) ?? images[0]
+      coverImage = coverImage || cover?.url || ''
+      if (!content && detail.data.profile?.consistencyPrompt) content = detail.data.profile.consistencyPrompt
+      if (!content && detail.data.asset.anchorText) content = detail.data.asset.anchorText
+    } catch {
+      // 详情加载失败时保留列表字段，不阻断整页
+    }
   }
+  if (!content && asset.anchorText) content = asset.anchorText
   return {
     id: String(asset.id),
     title: asset.name,

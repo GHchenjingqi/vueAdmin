@@ -3,6 +3,8 @@ import { costumeData } from '@/data/costumes'
 import { styleData } from '@/data/styles'
 import { promptLibraryData } from '@/data/promptLibrary'
 import { normalizeShotStatus, type ShotStatus } from '@/utils/shotStatus'
+import { assetRoleLabel } from '@/utils/assetRole'
+import type { ResolvedAsset } from '@/utils/assetCompile'
 
 /** 镜头表中的一行：一个可独立生成、可独立重抽的片段 */
 export interface ShotRow {
@@ -106,7 +108,7 @@ const entryLabel = (libId: string, ids: string[]): string => {
 }
 
 /** 已锁定的人类可读摘要，用于页面上的「引用」提示条 */
-export const lockSummary = (lock: ShotLock): string[] => {
+export const lockSummary = (lock: ShotLock, assets: ResolvedAsset[] = []): string[] => {
   const ids = lockIds(lock)
   const parts: string[] = []
   const costume = costumeData.prompts.find((item) => item.id === ids.costumeKey)
@@ -126,6 +128,7 @@ export const lockSummary = (lock: ShotLock): string[] => {
     const label = entryLabel(libId, leaf(paths))
     if (label) parts.push(`${name}: ${label}`)
   }
+  if (assets.length) parts.push(`资产: ${assets.map((asset) => `${asset.code}（${assetRoleLabel(asset.role)}）`).join('、')}`)
   return parts
 }
 
@@ -135,14 +138,29 @@ const refLines = (lock: ShotLock): string[] =>
     .map((line) => line.trim())
     .filter(Boolean)
 
+/** 绑定资产的锚定词行：按 ID 锁定，前端编译与服务端 compilerV2 语义一致 */
+const assetAnchorLines = (assets: ResolvedAsset[]): string[] =>
+  assets.map((asset) => {
+    const anchor = asset.anchorText.trim()
+    const name = asset.name.trim() || asset.code
+    const weight = asset.weight && asset.weight !== 1 ? `（权重 ${asset.weight}）` : ''
+    return `  ${asset.code} · ${assetRoleLabel(asset.role)} · ${name}${anchor ? `：${anchor}` : ''}${weight}`
+  })
+
 /** 把锁定区 + 每一行镜头编译成结构化镜头包 */
-export const compileShots = (lock: ShotLock, rows: ShotRow[]): CompiledShot[] => {
+export const compileShots = (lock: ShotLock, rows: ShotRow[], assets: ResolvedAsset[] = []): CompiledShot[] => {
   const ids = lockIds(lock)
   const base = buildBase(lock)
   const costume = costumeData.prompts.find((item) => item.id === ids.costumeKey)
   const style = styleData.styles.find((item) => item.id === ids.styleId)
   const refs = refLines(lock)
   const assetLines = lockSummary(lock)
+  const boundLines = assetAnchorLines(assets)
+  const boundNegative = assets
+    .map((asset) => asset.negativeText.trim())
+    .filter(Boolean)
+    .join('，')
+  const boundRefs = assets.map((asset) => asset.coverUrl.trim()).filter(Boolean)
   let cursor = 0
 
   return rows.map((row, index) => {
@@ -162,6 +180,8 @@ export const compileShots = (lock: ShotLock, rows: ShotRow[]): CompiledShot[] =>
       `  基底正向词（中文）：${base.zh}`,
       `  基底正向词（English）：${base.en}`,
       `  基底负向词：${base.negativeZh}`,
+      ...(boundNegative ? [`  资产负向词：${boundNegative}`] : []),
+      ...(boundLines.length ? ['', '── 引用资产（按资产 ID 锁定，逐镜一致）──', ...boundLines] : []),
       '',
       '── 本镜头 ──',
       `动作：${asText(row.actionPrompt).trim() || '未填写'}`,
@@ -169,14 +189,14 @@ export const compileShots = (lock: ShotLock, rows: ShotRow[]): CompiledShot[] =>
       `衔接：${asText(row.transition).trim() || '无'}`,
       ...(asText(row.dialogue).trim() ? [`台词：${asText(row.dialogue).trim()}`] : []),
       ...(asText(row.negativePrompt).trim() ? [`负向词：${asText(row.negativePrompt).trim()}`] : []),
-      `参考图：${refs.length ? refs.join(' / ') : '角色三视图、服饰效果图、骨架图（请自行补充链接）'}`,
+      `参考图：${[...boundRefs, ...refs].join(' / ') || '角色三视图、服饰效果图、骨架图（请自行补充链接）'}`,
     ]
     return { ...row, id: asText(row.id) || shotId(index), seconds, start, end, text: lines.join('\n') }
   })
 }
 
-export const buildExport = (lock: ShotLock, rows: ShotRow[]): ShotExport => {
-  const shots = compileShots(lock, rows)
+export const buildExport = (lock: ShotLock, rows: ShotRow[], assets: ResolvedAsset[] = []): ShotExport => {
+  const shots = compileShots(lock, rows, assets)
   return {
     project: lock.project,
     locked: lock,

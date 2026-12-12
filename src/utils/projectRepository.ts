@@ -48,6 +48,7 @@ const fromRemoteShot = (shot: {
   negativePrompt: string | null
   actionPrompt: string | null
   status: string
+  version?: number
 }): ShotRow => ({
   id: `R${shot.id}`,
   name: shot.name ?? '',
@@ -85,6 +86,10 @@ const fromRemote = (
     version: number
     createdAt: string
     updatedAt: string
+    /** 列表接口聚合字段 */
+    shotCount?: number
+    totalSeconds?: number
+    assetCount?: number
   },
   shots: Parameters<typeof fromRemoteShot>[0][],
   assets: Array<{
@@ -119,21 +124,17 @@ const fromRemote = (
   updatedAt: project.updatedAt,
   remoteVersion: project.version,
   remoteShotIds: shots.map((shot) => shot.id),
+  remoteShotVersions: shots.map((shot) => Number(shot.version) || 1),
+  shotCount: project.shotCount ?? shots.length,
+  totalSeconds: project.totalSeconds,
+  assetCount: project.assetCount ?? assets.length,
 })
 
+/** 列表只发一次请求：镜头数/总时长/资产数由服务端聚合返回，不再逐个拉详情（B-3） */
 export const listProjects = async (mode: ProjectMode): Promise<LocalProject[]> => {
   if (mode === 'local') return listLocal()
   const res = await projectApi.list({ page: 1, pageSize: 100 })
-  return Promise.all(
-    res.data.list.map(async (project) => {
-      try {
-        const detail = await projectApi.detail(project.id, ['shots', 'assets'])
-        return fromRemote(detail.data.project, detail.data.shots ?? [], detail.data.assets ?? [])
-      } catch {
-        return fromRemote(project, [])
-      }
-    }),
-  )
+  return res.data.list.map((project) => fromRemote(project, []))
 }
 
 export const getProject = async (mode: ProjectMode, id: string): Promise<LocalProject | null> => {
@@ -180,6 +181,8 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
     targetDuration: project.targetDuration,
     status: project.status,
     lockSnapshot: project.lock,
+    // 乐观锁：带上读取时的版本，双标签页后写会拿到 409 而不是静默覆盖（A-5）
+    version: project.remoteVersion,
   })
 
   // 同步资产绑定：以 assetId 为键做差集，幂等地补绑/解绑
@@ -206,16 +209,18 @@ export const saveProject = async (mode: ProjectMode, project: LocalProject): Pro
   }
 
   const ids = [...(project.remoteShotIds ?? [])]
+  const versions = [...(project.remoteShotVersions ?? [])]
   const keep: number[] = []
   for (let index = 0; index < project.shots.length; index++) {
     const payload = toShotInput(project.shots[index])
     const existingId = ids[index]
     if (existingId) {
-      await projectApi.updateShot(existingId, payload)
+      await projectApi.updateShot(existingId, { ...payload, version: versions[index] })
       keep.push(existingId)
     } else {
       const created = await projectApi.addShot(projectId, payload)
       ids[index] = created.data.id
+      versions[index] = Number(created.data.version) || 1
       keep.push(created.data.id)
     }
   }

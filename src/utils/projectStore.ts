@@ -45,6 +45,12 @@ export interface LocalProject {
   remoteVersion?: number
   /** 远程模式：与 shots 顺序一一对应的服务端镜头 id，保存时按序同步 */
   remoteShotIds?: number[]
+  /** 远程模式：与 shots 顺序一一对应的服务端镜头版本，用于单镜乐观锁 */
+  remoteShotVersions?: number[]
+  /** 远程列表聚合返回的镜头数与总时长，避免列表页 N+1 详情请求 */
+  shotCount?: number
+  totalSeconds?: number
+  assetCount?: number
 }
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value : value === null || value === undefined ? '' : String(value))
@@ -108,6 +114,10 @@ const normalizeProject = (raw: unknown): LocalProject | null => {
     updatedAt: asText(item.updatedAt) || now,
     remoteVersion: typeof item.remoteVersion === 'number' ? item.remoteVersion : undefined,
     remoteShotIds: Array.isArray(item.remoteShotIds) ? item.remoteShotIds.map(Number).filter((id) => Number.isFinite(id) && id > 0) : undefined,
+    remoteShotVersions: Array.isArray(item.remoteShotVersions) ? item.remoteShotVersions.map(Number).filter((n) => Number.isFinite(n)) : undefined,
+    shotCount: typeof item.shotCount === 'number' ? item.shotCount : undefined,
+    totalSeconds: typeof item.totalSeconds === 'number' ? item.totalSeconds : undefined,
+    assetCount: typeof item.assetCount === 'number' ? item.assetCount : undefined,
   }
 }
 
@@ -212,8 +222,8 @@ export const deleteProject = (id: string): void => {
 }
 
 export const projectStats = (project: LocalProject): { shots: number; seconds: number } => ({
-  shots: project.shots.length,
-  seconds: project.shots.reduce((sum, row) => sum + asSeconds(row.seconds), 0),
+  shots: project.shotCount ?? project.shots.length,
+  seconds: project.totalSeconds ?? project.shots.reduce((sum, row) => sum + asSeconds(row.seconds), 0),
 })
 
 /** 兼容旧草稿：把 shots 行转成 VideoShot 形态，供未来导入后端时复用 */
