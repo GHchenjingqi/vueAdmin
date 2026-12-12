@@ -1,5 +1,6 @@
 import type { PromptLibraryEntry } from '@/data/promptLibrary'
 import { lexicons } from '@/data/lexiconAccess'
+import { ANCIENT_NEGATIVE_EN, ANCIENT_NEGATIVE_ZH, GENERIC_NEGATIVE_EN, GENERIC_NEGATIVE_ZH, hasModernHint } from '@shared/promptNegatives'
 
 /** 编排器级联选项节点 */
 export interface ComposerCascaderNode {
@@ -69,45 +70,6 @@ const STYLE_FALLBACK_ZH = '写实风格，细腻质感'
 const STYLE_FALLBACK_EN = 'realistic style, fine texture'
 const CAMERA_FALLBACK_ZH = '静态画面'
 const CAMERA_FALLBACK_EN = 'static image'
-const GENERIC_NEG_ZH = [
-  '多余肢体',
-  '手部畸形',
-  '手指错乱',
-  '面部崩坏',
-  '五官扭曲',
-  '穿模',
-  '物体悬浮',
-  '透视变形',
-  '主体出框',
-  '边缘扭曲',
-  '画面杂乱',
-  '重复错位',
-  '低清晰度',
-  '模糊噪点',
-  '比例失调',
-]
-const GENERIC_NEG_EN = [
-  'extra limbs',
-  'deformed hands',
-  'messed fingers',
-  'broken face',
-  'distorted features',
-  'clipping',
-  'floating objects',
-  'perspective distortion',
-  'subject out of frame',
-  'warped edges',
-  'cluttered frame',
-  'misaligned repetition',
-  'low resolution',
-  'blur and noise',
-  'disproportionate proportions',
-]
-/** 古风题材针对性负向词（执行文档 7.5） */
-const ANCIENT_NEG_ZH = ['现代服饰', '电子产品', '现代建筑', '塑料质感']
-const ANCIENT_NEG_EN = ['modern clothing', 'electronic devices', 'modern architecture', 'plastic texture']
-/** 现代词启发式：主体/特殊要求里出现这些词时视为现代题材 */
-const MODERN_HINTS = ['现代', '都市', '手机', '电脑', '汽车', '电子', '霓虹', '科幻', '机甲']
 
 const dedupe = (items: string[]): string[] => {
   const seen = new Set<string>()
@@ -189,8 +151,8 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
   ])
 
   // —— 负向词：通用 + 服饰定向 + 素材定向 + 古风题材（执行文档 7.2 / 7.5） ——
-  const negZhParts = [...GENERIC_NEG_ZH]
-  const negEnParts = [...GENERIC_NEG_EN]
+  const negZhParts = [...GENERIC_NEGATIVE_ZH]
+  const negEnParts = [...GENERIC_NEGATIVE_EN]
   if (costumeEntry) {
     negZhParts.push(...costumeEntry.negativeZh)
     negEnParts.push(...costumeEntry.negativeEn)
@@ -200,10 +162,9 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
   }
   const textAll = [subject, special].join(' ')
   // 古风题材：已选朝代服饰且主体/特殊要求未出现现代词时，补充针对性负向词（7.5）
-  const hasModernHint = MODERN_HINTS.some((hint) => textAll.includes(hint))
-  if (costumeEntry && !hasModernHint) {
-    negZhParts.push(...ANCIENT_NEG_ZH)
-    negEnParts.push(...ANCIENT_NEG_EN)
+  if (costumeEntry && !hasModernHint(textAll)) {
+    negZhParts.push(...ANCIENT_NEGATIVE_ZH)
+    negEnParts.push(...ANCIENT_NEGATIVE_EN)
   }
   const negativeZh = dedupe(negZhParts).join('，')
   const negativeEn = dedupe(negEnParts).join(', ')
@@ -234,7 +195,7 @@ export const composePrompt = (input: ComposerInput): ComposerResult => {
   const hasCool = /冷|蓝调|冷调|冷色/.test(lightText)
   if (hasWarm && hasCool) notes.push('光影冷暖混用：暖光与冷调同时出现，请确认是否刻意做冷暖对比，否则会互相冲突。')
   // 古风题材混入现代词（8.2）
-  if (costumeEntry && MODERN_HINTS.some((hint) => textAll.includes(hint))) {
+  if (costumeEntry && hasModernHint(textAll)) {
     notes.push('题材冲突：已选朝代服饰，但主体/特殊要求含现代元素词，请确认是否刻意混搭；古风题材建议在负向词排除现代元素。')
   }
 

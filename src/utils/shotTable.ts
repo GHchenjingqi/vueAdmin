@@ -185,7 +185,7 @@ export const compileShots = (lock: ShotLock, rows: ShotRow[], assets: ResolvedAs
       `动作：${asText(row.actionPrompt).trim() || '未填写'}`,
       `镜头：${asText(row.camera).trim() || '未填写'}`,
       `衔接：${asText(row.transition).trim() || '无'}`,
-      ...(asText(row.dialogue).trim() ? [`台词：${asText(row.dialogue).trim()}`] : []),
+      // 台词按 C-1 决策不进提示词：只作为配音/字幕备注留在镜头数据与导出 JSON 里
       ...(asText(row.negativePrompt).trim() ? [`负向词：${asText(row.negativePrompt).trim()}`] : []),
       `参考图：${[...boundRefs, ...refs].join(' / ') || '角色三视图、服饰效果图、骨架图（请自行补充链接）'}`,
     ]

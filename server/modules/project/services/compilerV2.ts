@@ -4,6 +4,7 @@
  * 拼接顺序：质量基底 → 角色一致性 → 资产锚定 → 风格 → 服饰 → 场景 → 构图 → 光影 → 运镜 → 本镜动作 → 特殊要求
  * 关键约束：中文主体/特殊要求只进中文基底，英文基底保持纯英文（避免污染图生视频工具的英文提示词）。
  */
+import { ANCIENT_NEGATIVE_EN, ANCIENT_NEGATIVE_ZH, GENERIC_NEGATIVE_EN, GENERIC_NEGATIVE_ZH, hasModernHint } from '../../../shared/promptNegatives.js'
 
 export const COMPILER_VERSION = 'v2'
 
@@ -101,8 +102,9 @@ export interface CompiledShot {
 
 const QUALITY_ZH = '高清细腻，细节丰富，画面清晰，质感真实，光影自然，构图均衡，主体突出，层次分明'
 const QUALITY_EN = 'detailed, high definition, clear image, realistic texture, natural lighting, balanced composition, prominent subject, layered frame'
-const NEGATIVE_ZH = '低画质，模糊，变形手部，多余肢体，文字水印，现代元素乱入'
-const NEGATIVE_EN = 'low quality, blurry, deformed hands, extra limbs, watermark, text, modern elements'
+// 基底负向词与前端编排器共用同一份常量（C-1），切服务端编译后保护不丢、不单边新增
+const NEGATIVE_ZH = GENERIC_NEGATIVE_ZH.join('，')
+const NEGATIVE_EN = GENERIC_NEGATIVE_EN.join(', ')
 
 const isCjk = (text: string): boolean => /[\u4e00-\u9fff]/.test(text)
 
@@ -228,13 +230,16 @@ export function compileShot(input: CompileShotInput, startSec = 0): CompiledShot
   const enParts = [QUALITY_EN, ...assetEn, styleEn, costumeEn].filter(Boolean)
   const promptEn = applyTemplate(enParts.join(', '), modelProfile)
 
-  // 5) 负向词：通用 → 资产 → 服饰 → 模板 → 平台 → 本镜
+  // 5) 负向词：通用（与前端同源）→ 古风补充 → 服饰 → 资产 → 模板 → 本镜
   const assetNegZh = assets.map((a) => (a.negativeText ?? '').trim()).filter(Boolean)
   const costumeNeg = (lexicon.costume?.negative ?? '').trim()
   const templateNeg = (template?.negativeSlots ?? []).filter(Boolean)
   const shotNeg = (shot.negativePrompt ?? '').trim()
-  const negativeZh = [NEGATIVE_ZH, costumeNeg, ...assetNegZh, ...templateNeg, shotNeg].filter(Boolean).join('，')
-  const negativeEn = applyNegativeTemplate(NEGATIVE_EN, modelProfile)
+  // 古风补充与前端同规则：已选朝代服饰且锚定/特殊要求未出现现代词时追加
+  const ancientText = [projectLock.characterAnchor ?? '', projectLock.special ?? ''].join(' ')
+  const ancientNeg = costumeNeg && !hasModernHint(ancientText) ? ANCIENT_NEGATIVE_ZH : []
+  const negativeZh = [NEGATIVE_ZH, ...ancientNeg, costumeNeg, ...assetNegZh, ...templateNeg, shotNeg].filter(Boolean).join('，')
+  const negativeEn = applyNegativeTemplate([NEGATIVE_EN, ...(ancientNeg.length ? ANCIENT_NEGATIVE_EN : [])].join(', '), modelProfile)
 
   // 6) params：画幅/帧率/时长 + 模型参数
   const params: Record<string, unknown> = {

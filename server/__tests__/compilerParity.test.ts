@@ -5,6 +5,7 @@ import { costumeData } from '../../src/data/costumes.js'
 import { styleData } from '../../src/data/styles.js'
 import { promptLibraryData } from '../../src/data/promptLibrary.js'
 import { compileProjectShots, type CompileShotInput, type ResolvedAsset, type ResolvedLexicon, type ShotDraft } from '../modules/project/services/compilerV2.js'
+import { ANCIENT_NEGATIVE_ZH, GENERIC_NEGATIVE_ZH, hasModernHint } from '../shared/promptNegatives.js'
 
 // 前端词条改为懒加载后，编译前必须先载入；顶层 await 保证下方 sampleLock() 拿到真实数据
 await loadLexicons()
@@ -129,16 +130,53 @@ describe('双编译器一致性（P1-3）', () => {
     expect(compileProjectShots(server.shots, buildFor)).toEqual(back)
   })
 
-  it('固有差异写入快照，作为待收敛白名单', () => {
-    const frontNegative = new Set<string>(buildBase(FIXED_LOCK).negativeZh.split('，'))
-    const serverNegative = new Set<string>(back[0].negativeZh.split('，'))
-    expect({
-      frontBaseZh: buildBase(FIXED_LOCK).zh,
-      serverPromptZh: back[0].promptZh,
-      onlyFrontNegative: [...frontNegative].filter((item) => !serverNegative.has(item)),
-      onlyServerNegative: [...serverNegative].filter((item) => !frontNegative.has(item)),
-      dialogueInFrontText: FIXED_ROWS.map((row) => row.dialogue).filter(Boolean),
-      dialogueInServerPromptZh: FIXED_ROWS.some((row, index) => Boolean(row.dialogue) && back[index].promptZh.includes(String(row.dialogue))),
-    }).toMatchSnapshot()
+  it('台词不进提示词，只作为镜头数据保留（C-1 决策）', () => {
+    for (let index = 0; index < FIXED_ROWS.length; index += 1) {
+      const dialogue = FIXED_ROWS[index].dialogue?.trim()
+      if (!dialogue) continue
+      expect(back[index].promptZh).not.toContain(dialogue)
+      expect(front[index].text).not.toContain(dialogue)
+    }
+  })
+
+  it('基底负向词同源：通用与古风逐项一致，剩余差异只来自素材条目（C-1）', () => {
+    const frontBase = new Set(buildBase(FIXED_LOCK).negativeZh.split('，'))
+    const serverNeg = new Set(back[0].negativeZh.split('，'))
+    // 本例特殊要求含「现代」，古风补充词按规则不追加；通用层必须两端一致
+    const ancients = hasModernHint(`${FIXED_LOCK.characterAnchor} ${FIXED_LOCK.special}`) ? [] : ANCIENT_NEGATIVE_ZH
+    const shared = [...GENERIC_NEGATIVE_ZH, ...ancients]
+
+    // 通用层与古风层是同一份常量，两端都必须逐项出现
+    expect(shared.filter((item) => !frontBase.has(item))).toEqual([])
+    expect(shared.filter((item) => !serverNeg.has(item))).toEqual([])
+
+    // 服务端多出来的只能是服饰 / 资产 / 本镜这些上下文补充
+    const costumeNeg = new Set((server.lexicon.costume?.negative ?? '').split('，').filter(Boolean))
+    const assetNeg = new Set(server.assets.flatMap((asset) => (asset.negativeText ?? '').split('，')).filter(Boolean))
+    const shotNeg = new Set(FIXED_ROWS.flatMap((row) => (row.negativePrompt ?? '').split('，')).filter(Boolean))
+    expect([...serverNeg].filter((item) => !shared.includes(item) && !costumeNeg.has(item) && !assetNeg.has(item) && !shotNeg.has(item))).toEqual([])
+
+    // 前端多出来的只能是素材库条目自带的负向词（服务端 ResolvedLexicon 暂不带 negative，待补齐）
+    const ids = lockIds(FIXED_LOCK)
+    const libraries: [string, string[]][] = [
+      ['scene', ids.sceneNos],
+      ['composition', ids.compositionNos],
+      ['lightcolor', ids.lightNos],
+      ['camera', ids.cameraNos],
+    ]
+    const entryNeg = new Set(
+      libraries
+        .flatMap(([libId, nos]) =>
+          nos.flatMap(
+            (no) =>
+              findEntry(libId, no)
+                ?.negative?.split('，')
+                .map((s) => s.trim()) ?? [],
+          ),
+        )
+        .concat(costumeData.prompts.find((item) => item.id === ids.costumeKey)?.negativeZh ?? [])
+        .filter(Boolean),
+    )
+    expect([...frontBase].filter((item) => !serverNeg.has(item) && !entryNeg.has(item))).toEqual([])
   })
 })
