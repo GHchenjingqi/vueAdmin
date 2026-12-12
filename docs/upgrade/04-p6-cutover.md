@@ -109,6 +109,7 @@ DB_PASSWORD=<actual> node scripts/migrate-cloud-to-mysql.mjs --verify
 | 风险 | 处理 |
 | --- | --- |
 | `.env` 密码错误 | 迁移与启动命令统一用 `DB_PASSWORD` 覆盖；不要把本机密码写进仓库 |
+| `JWT_SECRET` 未配置 | 代码已无默认密钥，非测试环境读到空值或不足 32 位会拒绝启动。部署前执行 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` 写入 `server/.env`；换密钥会让已签发 token 全部失效，需在切流窗口内一次完成 |
 | 本地 uploads 比清单多 12 个文件 | 不删除；只保证清单内文件存在 |
 | 288 条姿势语义不准 | 资产 `needsReview=1`；上线后抽检 10%，使用批量改 role 工具修正 |
 | `prompt_templates` 槽位自动转义 | 仅 `【正面/侧面/侧身】` 固定映射为 `{{facing}}`，其余中文槽位按原标签生成；P4/P7 再细化 |

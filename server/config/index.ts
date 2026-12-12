@@ -1,4 +1,5 @@
 import dotenv from 'dotenv'
+import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import { existsSync } from 'fs'
@@ -33,6 +34,26 @@ function resolveAllowedOrigins(): string[] {
   return Array.from(new Set([...defaults, ...fromEnv]))
 }
 
+/**
+ * JWT 密钥不再内置默认值：
+ * 硬编码兜底会让所有部署（含生产）共用同一个公开密钥，等于没有密钥。
+ * 开发/生产必须通过 .env 显式提供 ≥32 位随机串；测试进程用进程内随机密钥，
+ * 既能在同一进程内签发与验签，又不会把密钥写进仓库或磁盘。
+ */
+const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true'
+const configuredJwtSecret = (process.env.JWT_SECRET ?? '').trim()
+
+if (configuredJwtSecret.length < 32 && !isTestEnv) {
+  console.error(
+    'FATAL: JWT_SECRET 未配置或长度不足 32 位，拒绝启动。\n' +
+      "生成方式：node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"\n" +
+      '把结果写入 server/.env 的 JWT_SECRET= 后重启。',
+  )
+  process.exit(1)
+}
+
+const jwtSecret = configuredJwtSecret.length >= 32 ? configuredJwtSecret : randomBytes(32).toString('hex')
+
 const config = {
   server: {
     // 开发默认 5173（与 Playwright/E2E 一致）；生产可通过环境变量覆盖为 3000
@@ -56,19 +77,13 @@ const config = {
     dialect: 'mysql' as const,
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'vue_admin_secret_key_2024',
+    secret: jwtSecret,
     expiresIn: '7d',
   },
   redis: {
     enabled: process.env.REDIS_ENABLED === 'true',
     url: process.env.REDIS_URL || 'redis://localhost:6379',
   },
-}
-
-// P0 级别：生产环境必须设置 JWT_SECRET，否则拒绝启动
-if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'vue_admin_secret_key_2024')) {
-  console.error('FATAL: 生产环境必须设置自定义 JWT_SECRET 环境变量！请在 .env 文件中配置。')
-  process.exit(1)
 }
 
 export default config
